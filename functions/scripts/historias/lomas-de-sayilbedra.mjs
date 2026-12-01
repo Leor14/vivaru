@@ -20,7 +20,13 @@ export const HISTORIA = "lomas-de-sayilbedra";
 export const NOMBRE = "Lomas de Sayilbedra";
 export const SECCIONES = ["Encinos", "Fresnos", "Jacarandas"];
 export const CASAS_POR_SECCION = 16;
-export const DOMINIO_INERTE = "ejemplo.vivaru.app";
+/**
+ * Variante de la misma historia en otro conjunto (p. ej. la vitrina de solo lectura):
+ * `HISTORIA_VARIANTE=vitrina`. Cambia SOLO los correos —subdominio inerte propio—
+ * para que las cuentas no choquen con las de Lomas (los nombres salen iguales).
+ */
+const VARIANTE = (process.env.HISTORIA_VARIANTE ?? "").trim();
+export const DOMINIO_INERTE = VARIANTE ? `${VARIANTE}.ejemplo.vivaru.app` : "ejemplo.vivaru.app";
 
 /** El primer día en Vivaru. Los saldos de apertura y la lectura base son de la víspera. */
 export const INICIO = "2026-06-01";
@@ -52,12 +58,19 @@ export const CASAS_DEMO = {
 };
 
 /** D3: las cuatro cuentas con acceso. Alias de la cuenta de David: le llegan a su buzón. */
-export const CORREOS_CON_ACCESO = {
-  resCorriente: "david.macar.18+lomas-res1@hotmail.com",
-  resMoroso: "david.macar.18+lomas-res2@hotmail.com",
-  consejero: "david.macar.18+lomas-consejo@hotmail.com",
-  porteria: "david.macar.18+lomas-porteria@hotmail.com",
-};
+export const CORREOS_CON_ACCESO = VARIANTE
+  ? {
+      resCorriente: `residente.corriente@${DOMINIO_INERTE}`,
+      resMoroso: `residente.moroso@${DOMINIO_INERTE}`,
+      consejero: `consejo@${DOMINIO_INERTE}`,
+      porteria: `porteria@${DOMINIO_INERTE}`,
+    }
+  : {
+      resCorriente: "david.macar.18+lomas-res1@hotmail.com",
+      resMoroso: "david.macar.18+lomas-res2@hotmail.com",
+      consejero: "david.macar.18+lomas-consejo@hotmail.com",
+      porteria: "david.macar.18+lomas-porteria@hotmail.com",
+    };
 
 /** Plan §4.2. Las casas demo tienen cohorte fija; el resto sale del azar. */
 const COHORTE_FIJA = {
