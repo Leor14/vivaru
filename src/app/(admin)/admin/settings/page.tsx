@@ -7,8 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { toastFirebaseError } from "@/lib/utils/error-handler";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { doc, updateDoc, onSnapshot } from "firebase/firestore";
+import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
+import { updateDoc, updatePassword } from "@/lib/firebase/guarded-writes";
 import { db } from "@/lib/firebase/client";
 import { z } from "zod";
 

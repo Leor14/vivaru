@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -8,13 +7,13 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
   type DocumentData,
   type QueryDocumentSnapshot,
   type Unsubscribe,
 } from "firebase/firestore";
 import { FirebaseError } from "firebase/app";
+import { addDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { createTenantDocument } from "@/lib/firebase/realtime-helpers";

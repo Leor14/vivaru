@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   type FirestoreError,
   getDocs,
@@ -11,6 +10,7 @@ import {
   type DocumentData,
   type QueryConstraint,
 } from "firebase/firestore";
+import { addDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 

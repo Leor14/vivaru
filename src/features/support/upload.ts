@@ -1,6 +1,7 @@
 "use client";
 
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 
 import { auth, storage } from "@/lib/firebase/client";
 import { rutaDeAdjunto } from "@/features/support/ruta-de-adjunto";

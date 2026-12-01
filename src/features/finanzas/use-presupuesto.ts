@@ -1,4 +1,5 @@
-import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { setDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import type { LineaDelPresupuesto } from "@/lib/finanzas/presupuesto";

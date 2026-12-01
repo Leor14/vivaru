@@ -23,7 +23,8 @@ import {
   type User,
 } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { collection, doc, getDoc, getDocFromServer, getDocs, limit, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocFromServer, getDocs, limit, query, where } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { auth, db } from "@/lib/firebase/client";
 import { CallableError } from "@/lib/utils/error-handler";
@@ -34,6 +35,7 @@ import { isFirebaseConfigured, missingFirebaseEnvKeys } from "@/lib/firebase/con
 import { completeResidentPasswordChangeCallable, switchActiveTenantCallable } from "@/lib/firebase/callables";
 import type { SessionUser, TenantMembership } from "@/types/domain";
 import { aplicarTema, borrarEspejo, TEMA_POR_DEFECTO } from "@/lib/ui/tema";
+import { isReadOnlyDemoSession } from "@/lib/demo/read-only";
 
 export type { SessionUser } from "@/types/domain";
 
@@ -932,7 +934,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("No fue posible cambiar de conjunto. Inténtalo de nuevo.");
       }
 
-      if (db && actual.uid) {
+      if (db && actual.uid && !(await isReadOnlyDemoSession())) {
         try {
           await updateDoc(doc(db, "users", actual.uid), { lastActiveTenantId: tenantId });
         } catch (lastActiveError) {

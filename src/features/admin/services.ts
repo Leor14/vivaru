@@ -3,9 +3,7 @@ import {
   Timestamp,
   arrayRemove,
   arrayUnion,
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   deleteField,
   getDocs,
@@ -14,13 +12,11 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
-  updateDoc,
   where,
-  writeBatch,
   type QueryConstraint,
 } from "firebase/firestore";
-import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref } from "firebase/storage";
+import { addDoc, deleteDoc, deleteObject, setDoc, updateDoc, uploadBytes, writeBatch } from "@/lib/firebase/guarded-writes";
 
 import { db, storage } from "@/lib/firebase/client";
 import type { UnitType } from "@/lib/units/tipos";

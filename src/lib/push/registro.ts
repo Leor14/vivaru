@@ -9,14 +9,13 @@
 
 import {
   collection,
-  deleteDoc,
   doc,
   getDocs,
   query,
   serverTimestamp,
-  setDoc,
   where,
 } from "firebase/firestore";
+import { deleteDoc, setDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { registerWebPush } from "@/lib/firebase/messaging";

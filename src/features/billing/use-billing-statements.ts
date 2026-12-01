@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { normalizarConcepto } from "@/lib/finanzas/conceptos-de-cargo";
-import { doc, increment, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { doc, increment, serverTimestamp } from "firebase/firestore";
+import { updateDoc, writeBatch } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { codigoDeConcepto } from "@/lib/finanzas/conceptos-de-cargo";

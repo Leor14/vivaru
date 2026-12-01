@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 import { toast } from "sonner";
 import { CalendarCheck, ClipboardList, ScrollText, Store } from "lucide-react";
 

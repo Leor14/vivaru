@@ -9,14 +9,14 @@ import {
   onSnapshot,
   orderBy,
   query,
-  updateDoc,
   where,
-  writeBatch,
   type DocumentData,
 } from "firebase/firestore";
+import { updateDoc, writeBatch } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import type { UserNotification } from "@/types/domain";
+import { isReadOnlyDemoSession } from "@/lib/demo/read-only";
 
 function toIsoDate(value: unknown) {
   if (!value) return undefined;
@@ -103,6 +103,7 @@ export function useNotifications(input: { userId?: string; tenantId?: string; li
     if (!db) return;
     const previous = items;
     setItems((prev) => prev.map((item) => (item.id === notificationId ? { ...item, read: true } : item)));
+    if (await isReadOnlyDemoSession()) return; // vitrina demo: no se guarda, sin alerta
     try {
       await updateDoc(doc(db, "notifications", notificationId), {
         read: true,
@@ -119,6 +120,7 @@ export function useNotifications(input: { userId?: string; tenantId?: string; li
     if (!db || !userId) return;
 
     setItems((prev) => prev.map((item) => ({ ...item, read: true })));
+    if (await isReadOnlyDemoSession()) return; // vitrina demo: no se guarda, sin alerta
 
     const constraints = [where("userId", "==", userId), where("read", "==", false)];
     if (tenantId) {

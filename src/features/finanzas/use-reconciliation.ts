@@ -1,7 +1,8 @@
 "use client";
 
-import { deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
+import { doc, getDocs, query, serverTimestamp, where } from "firebase/firestore";
 import { collection } from "firebase/firestore";
+import { deleteDoc, setDoc } from "@/lib/firebase/guarded-writes";
 
 import {
   ensureReconciliationCasesCallable,

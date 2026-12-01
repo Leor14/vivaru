@@ -2,7 +2,8 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
-import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
+import { HttpsError, onRequest } from "firebase-functions/v2/https";
+import { onCall, onCallLectura } from "./demo-read-only";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -2653,7 +2654,7 @@ export const moveDocumentFolder = onCall<{ tenantId: string; folderId: string; t
 
 // Enlace de descarga: verifica admin, audita la descarga y emite una URL firmada de
 // corta duración (10 min). Si el service account no puede firmar, cae al fileUrl.
-export const getDocumentDownloadUrl = onCall<{ documentId: string }>(
+export const getDocumentDownloadUrl = onCallLectura<{ documentId: string }>(
   { cors: callableCorsOrigins },
   async (request) => {
     if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Debes autenticarte.");
@@ -4591,7 +4592,7 @@ type LogClientErrorInput = {
   tenantId?: string;
 };
 
-export const logClientError = onCall<LogClientErrorInput>(
+export const logClientError = onCallLectura<LogClientErrorInput>(
   { cors: callableCorsOrigins },
   async (request) => {
     const message = normalizeText(request.data?.message).slice(0, 2000);
@@ -4630,7 +4631,7 @@ export const logClientError = onCall<LogClientErrorInput>(
 
 // Valida el token SIN consumirlo (GET de la página). Devuelve el estado para
 // pintar el formulario o el mensaje de invitación inválida/expirada/usada.
-export const getAccountInvite = onCall<{ token?: string }>(
+export const getAccountInvite = onCallLectura<{ token?: string }>(
   { cors: callableCorsOrigins },
   async (request) => {
     const token = normalizeText(request.data?.token);
@@ -6151,7 +6152,7 @@ export const cancelAdvance = onCall<AnularAnticipoInput>(
  * mire lo que mire la pantalla, así que nunca fue un problema de confianza; era
  * que una regla de negocio vivía donde el servidor no puede garantizarla.
  */
-export const previewPaymentAllocation = onCall<VistaPreviaRepartoInput>(
+export const previewPaymentAllocation = onCallLectura<VistaPreviaRepartoInput>(
   { cors: callableCorsOrigins, invoker: "public" },
   async (request) => {
     if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -6594,7 +6595,7 @@ export const sombraPqrsAlActualizarTicket = onDocumentUpdated("tickets/{ticketId
  * cuánto gastó cada conjunto en el período, cuántas llamadas y cuántas
  * fallaron. Solo superadmin: son datos de todos los conjuntos a la vez.
  */
-export const getAiUsage = onCall<{ from?: string; to?: string }>(
+export const getAiUsage = onCallLectura<{ from?: string; to?: string }>(
   { cors: callableCorsOrigins },
   async (request) => {
     assertSuperadmin(request.auth);

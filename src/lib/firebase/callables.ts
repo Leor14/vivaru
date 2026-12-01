@@ -1,4 +1,4 @@
-import { httpsCallable } from "firebase/functions";
+import { httpsCallable } from "@/lib/firebase/guarded-writes";
 import { FirebaseError } from "firebase/app";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { CallableError, normalizeFirebaseError } from "@/lib/utils/error-handler";

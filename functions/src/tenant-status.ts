@@ -1,5 +1,6 @@
 import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
+import { DEMO_READ_ONLY_MESSAGE } from "./demo-read-only";
 
 /**
  * Estados de tenant que permiten ESCRITURA. `suspended` (cliente que dejó de
@@ -58,6 +59,12 @@ export async function assertTenantContratado(tenantId: string) {
 export async function assertTenantOperable(tenantId: string) {
   const snap = await getFirestore().collection("tenants").doc(tenantId).get();
   if (!snap.exists) return;
+
+  // Vitrina demo de solo lectura: se recorre completa pero no se opera. Espejo
+  // de la condición `readOnlyDemo` de `tenantOperable()` en firestore.rules.
+  if ((snap.data() as { readOnlyDemo?: boolean } | undefined)?.readOnlyDemo === true) {
+    throw new HttpsError("permission-denied", DEMO_READ_ONLY_MESSAGE, { reason: "demo_read_only" });
+  }
 
   const status = (snap.data() as { status?: string } | undefined)?.status;
   // Sin status explícito se asume operable (compatibilidad con datos antiguos).

@@ -21,6 +21,7 @@ export default defineConfig({
       "**/visitor-invitation-flow.test.ts",
       // Requieren Firebase Emulator — ver el apartado del emulador en CLAUDE.md
       "**/firestore.rules.test.ts",
+      "**/demo-solo-lectura.rules.test.ts",
       "**/storage.rules.test.ts",
       "**/push-tokens.rules.test.ts",
       "**/puerta-de-buzones.rules.test.ts",

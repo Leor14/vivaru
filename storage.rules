@@ -1,6 +1,11 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Vitrina demo de solo lectura (por claim; la lectura cruzada a Firestore se descartó).
+    function isReadOnlyDemoUser() {
+      return request.auth != null && request.auth.token.get('demoReadOnly', false) == true;
+    }
+
     function signedIn() {
       return request.auth != null;
     }
@@ -91,9 +96,9 @@ service firebase.storage {
         (carpeta in carpetasFinancieras() && admin(tenantId)) ||
         (carpeta in carpetasCompartidas() && miembro(tenantId));
 
-      allow write: if
-        (carpeta in carpetasFinancieras() || carpeta in carpetasCompartidas()) &&
-        admin(tenantId) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && ((carpeta in carpetasFinancieras() || carpeta in carpetasCompartidas()) &&
+        admin(tenantId) && tamanoOk()
+      );
     }
 
     // ── Carpetas con dueño ──────────────────────────────────────────────────
@@ -108,8 +113,9 @@ service firebase.storage {
       allow read: if admin(tenantId) ||
         (miembro(tenantId) && duenoUid == request.auth.uid);
 
-      allow write: if (admin(tenantId) ||
-        (miembro(tenantId) && duenoUid == request.auth.uid)) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && ((admin(tenantId) ||
+        (miembro(tenantId) && duenoUid == request.auth.uid)) && tamanoOk()
+      );
     }
 
     // FEAT-008 · la foto del medidor. La sube la administración al registrar la
@@ -123,13 +129,15 @@ service firebase.storage {
     // Storage: la palanca real de `RN-07` está en el otro lado.
     match /tenants/{tenantId}/meter-readings/{resto=**} {
       allow read: if admin(tenantId) || miembro(tenantId);
-      allow write: if admin(tenantId) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && (admin(tenantId) && tamanoOk()
+      );
     }
 
     // Notas de visitantes: las escribe portería desde el puesto de vigilancia.    // Notas de visitantes: las escribe portería desde el puesto de vigilancia.
     match /tenants/{tenantId}/visitor-notes/{resto=**} {
       allow read: if admin(tenantId) || porteria(tenantId);
-      allow write: if (admin(tenantId) || porteria(tenantId)) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && ((admin(tenantId) || porteria(tenantId)) && tamanoOk()
+      );
     }
 
     // `L-21` (17 sep 2026) · Evidencia de la SOLUCIÓN de un PQRS del conjunto. **Solo
@@ -144,7 +152,8 @@ service firebase.storage {
     // otra colección y otro alcance.
     match /tenants/{tenantId}/pqrs-evidence/{resto=**} {
       allow read: if admin(tenantId);
-      allow write: if admin(tenantId) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && (admin(tenantId) && tamanoOk()
+      );
     }
 
     // Evidencia de tickets de soporte, segmentada por quien la sube. El que
@@ -159,8 +168,9 @@ service firebase.storage {
       allow read: if admin(tenantId) ||
         (miembro(tenantId) && duenoUid == request.auth.uid);
 
-      allow write: if (admin(tenantId) ||
-        (miembro(tenantId) && duenoUid == request.auth.uid)) && tamanoOk();
+      allow write: if !isReadOnlyDemoUser() && ((admin(tenantId) ||
+        (miembro(tenantId) && duenoUid == request.auth.uid)) && tamanoOk()
+      );
     }
 
     // Todo lo demás, negado.

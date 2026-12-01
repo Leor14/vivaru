@@ -90,7 +90,8 @@ import { PaymentReceiptsReviewPanel } from "@/components/features/billing/Paymen
 import { createCommunication, createDocumentRecord } from "@/features/admin/services";
 import { construirAvisoDeMora, textoDeAvisoEnviado } from "@/features/billing/aviso-de-mora";
 import { storage } from "@/lib/firebase/client";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref as storageRef } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 import { subscribeTenantCollection } from "@/lib/firebase/realtime-helpers";
 import { useTenantCurrency } from "@/features/tenant/use-tenant-currency";
 import { chartAxis, chartBar, chartColors, chartGrid, chartLine, chartMargin } from "@/features/finanzas/chart-theme";

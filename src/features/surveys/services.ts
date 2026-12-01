@@ -1,7 +1,5 @@
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -9,11 +7,10 @@ import {
   onSnapshot,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
-  updateDoc,
   where,
 } from "firebase/firestore";
+import { addDoc, deleteDoc, runTransaction, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import type { CreateSurveyInput } from "@/features/surveys/schemas";
