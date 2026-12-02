@@ -4,16 +4,15 @@ import { useEffect, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { normalizeFirebaseError } from "@/lib/utils/error-handler";
 import {
-  addDoc,
   collection,
   doc,
   getDocs,
   query,
   serverTimestamp,
   Timestamp,
-  updateDoc,
   where,
 } from "firebase/firestore";
+import { addDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { subscribeTenantCollection } from "@/lib/firebase/realtime-helpers";

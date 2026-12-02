@@ -1,4 +1,5 @@
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { doc, serverTimestamp } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { ordenarTraspasos } from "@/lib/finanzas/tesoreria";

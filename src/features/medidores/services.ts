@@ -1,18 +1,16 @@
 "use client";
 
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   getDocs,
   limit,
   onSnapshot,
   query,
-  updateDoc,
   where,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref } from "firebase/storage";
+import { addDoc, deleteDoc, updateDoc, uploadBytes } from "@/lib/firebase/guarded-writes";
 
 import { db, storage } from "@/lib/firebase/client";
 import type { MeterReading, MeteredService } from "@/types/domain";

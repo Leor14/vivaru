@@ -5,9 +5,8 @@ import {
   doc,
   onSnapshot,
   serverTimestamp,
-  setDoc,
-  updateDoc,
 } from "firebase/firestore";
+import { setDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import {

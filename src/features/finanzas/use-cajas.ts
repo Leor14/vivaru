@@ -1,4 +1,5 @@
-import { collection, doc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, serverTimestamp } from "firebase/firestore";
+import { writeBatch } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { createTenantDocument, subscribeTenantCollection } from "@/lib/firebase/realtime-helpers";

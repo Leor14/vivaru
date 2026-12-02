@@ -162,7 +162,7 @@ describe("2 · ninguna clave de unidad sale de un slug", () => {
   // **Van tres desplazamientos en tres días.** La excepción debería citar el SÍMBOLO —`updateUnit`—
   // y no un número de línea, como ya se corrigió en las fichas del 12 de septiembre. Anotado en
   // `docs/pendientes.md`: es trabajo de este guardián, no de quien edite `services.ts`.
-  const EXCEPCIONES = new Set(["src/features/admin/services.ts:761"]);
+  const EXCEPCIONES = new Set(["src/features/admin/services.ts:757"]);
 
   it("el barrido mira ficheros de verdad", () => {
     expect(SUPERFICIE.length).toBeGreaterThan(200);

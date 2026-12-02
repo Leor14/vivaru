@@ -41,6 +41,7 @@ const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
 const storage_1 = require("firebase-admin/storage");
 const https_1 = require("firebase-functions/v2/https");
+const demo_read_only_1 = require("./demo-read-only");
 const firestore_2 = require("firebase-functions/v2/firestore");
 const logger = __importStar(require("firebase-functions/logger"));
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -842,7 +843,7 @@ async function upsertUserProfile(input) {
         createdAt: firestore_1.Timestamp.now(),
     }, { merge: true });
 }
-exports.createTenant = (0, https_1.onCall)(async (request) => {
+exports.createTenant = (0, demo_read_only_1.onCall)(async (request) => {
     assertSuperadmin(request.auth);
     const data = request.data;
     if (!data.name || !data.city || !data.planId || !data.adminEmail || !data.adminPassword) {
@@ -900,7 +901,7 @@ exports.createTenant = (0, https_1.onCall)(async (request) => {
     });
     return { tenantId, adminUid: userRecord.uid };
 });
-exports.createTenantWorkspace = (0, https_1.onCall)(async (request) => {
+exports.createTenantWorkspace = (0, demo_read_only_1.onCall)(async (request) => {
     assertSuperadmin(request.auth);
     const data = request.data;
     if (!data.name || !data.city || !data.planId) {
@@ -964,7 +965,7 @@ exports.createTenantWorkspace = (0, https_1.onCall)(async (request) => {
     });
     return { tenantId: tenantRef.id };
 });
-exports.createTenantAdmin = (0, https_1.onCall)({
+exports.createTenantAdmin = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     invoker: "public",
     secrets: [email_1.resendApiKey],
@@ -1090,7 +1091,7 @@ exports.createTenantAdmin = (0, https_1.onCall)({
         throw mapTenantAdminError(error, "No fue posible crear el admin de tenant.");
     }
 });
-exports.updateTenantAdmin = (0, https_1.onCall)({
+exports.updateTenantAdmin = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     invoker: "public",
 }, async (request) => {
@@ -1163,7 +1164,7 @@ exports.updateTenantAdmin = (0, https_1.onCall)({
         throw mapTenantAdminError(error, "No fue posible actualizar el admin de tenant.");
     }
 });
-exports.setTenantAdminAccess = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.setTenantAdminAccess = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     assertSuperadmin(request.auth);
     const uid = normalizeText(request.data?.uid);
     const tenantIds = Array.isArray(request.data?.tenantIds)
@@ -1197,7 +1198,7 @@ exports.setTenantAdminAccess = (0, https_1.onCall)({ cors: http_config_1.callabl
     }
     return resultado;
 });
-exports.createTenantOperationalUser = (0, https_1.onCall)({
+exports.createTenantOperationalUser = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     invoker: "public",
     secrets: [email_1.resendApiKey],
@@ -1316,7 +1317,7 @@ exports.createTenantOperationalUser = (0, https_1.onCall)({
         throw mapTenantAdminError(error, "No fue posible crear el usuario operativo.");
     }
 });
-exports.setOperationalUserStatus = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.setOperationalUserStatus = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1379,7 +1380,7 @@ exports.setOperationalUserStatus = (0, https_1.onCall)({ cors: http_config_1.cal
     });
     return { ok: true, status };
 });
-exports.updateOperationalUser = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.updateOperationalUser = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1460,7 +1461,7 @@ exports.updateOperationalUser = (0, https_1.onCall)({ cors: http_config_1.callab
     });
     return { ok: true };
 });
-exports.setCommitteeMembership = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.setCommitteeMembership = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1503,7 +1504,7 @@ exports.setCommitteeMembership = (0, https_1.onCall)({ cors: http_config_1.calla
     }
     return resultado;
 });
-exports.registerMeterReading = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.registerMeterReading = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const d = request.data;
@@ -1538,7 +1539,7 @@ exports.registerMeterReading = (0, https_1.onCall)({ cors: http_config_1.callabl
     });
     return r;
 });
-exports.closeMeterPeriod = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.closeMeterPeriod = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1557,7 +1558,7 @@ exports.closeMeterPeriod = (0, https_1.onCall)({ cors: http_config_1.callableCor
     });
     return r;
 });
-exports.reopenMeterPeriod = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.reopenMeterPeriod = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1582,7 +1583,7 @@ exports.reopenMeterPeriod = (0, https_1.onCall)({ cors: http_config_1.callableCo
  * cargos y las lecturas que pasan a `cobrado`—, mueve dinero y no puede ser
  * falsificable. Es el mismo camino de `distributeExpense`.
  */
-exports.billConsumptionPeriod = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.billConsumptionPeriod = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const d = request.data;
@@ -1615,7 +1616,7 @@ exports.billConsumptionPeriod = (0, https_1.onCall)({ cors: http_config_1.callab
     }
     return r;
 });
-exports.deleteOperationalUser = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.deleteOperationalUser = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1680,7 +1681,7 @@ exports.deleteOperationalUser = (0, https_1.onCall)({ cors: http_config_1.callab
 // se aborta y la persona sigue listada — que es molesto pero honesto. Al revés
 // —ficha borrada, acceso vivo— es exactamente el defecto que esta función cierra,
 // y encima con el diálogo prometiendo lo contrario.
-exports.revokeResidentAccess = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.revokeResidentAccess = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1713,7 +1714,7 @@ exports.revokeResidentAccess = (0, https_1.onCall)({ cors: http_config_1.callabl
     }
     return resultado;
 });
-exports.createDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.createDocumentFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     }
@@ -1823,7 +1824,7 @@ async function ensureSystemFolderImpl(tenantId, actorUid, systemKey) {
     await writeAuditLog(tenantId, actorUid, "ensure_system_folder", { folderId: ref.id, systemKey });
     return ref.id;
 }
-exports.ensureSystemFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.ensureSystemFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1835,7 +1836,7 @@ exports.ensureSystemFolder = (0, https_1.onCall)({ cors: http_config_1.callableC
     return { folderId };
 });
 // Compatibilidad: el flujo de comunicados sigue llamando este nombre.
-exports.ensureCommunicationsFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.ensureCommunicationsFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1848,7 +1849,7 @@ exports.ensureCommunicationsFolder = (0, https_1.onCall)({ cors: http_config_1.c
 // Actualizar carpeta: nombre, descripción y/o color (no cambia path/depth/parent;
 // integridad intacta). El nombre del callable se conserva por compatibilidad.
 const FOLDER_COLORS = ["gray", "blue", "green", "amber", "purple", "teal"];
-exports.renameDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.renameDocumentFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1887,7 +1888,7 @@ exports.renameDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callabl
     return { ok: true };
 });
 // Eliminar carpeta: solo si está vacía (sin subcarpetas ni documentos).
-exports.deleteDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.deleteDocumentFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1925,7 +1926,7 @@ exports.deleteDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callabl
 });
 // Mover carpeta a otra carpeta (o a la raíz). Re-parenta la carpeta y recalcula
 // path/depth de todo su subárbol; valida ciclos y que no supere los 4 niveles.
-exports.moveDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.moveDocumentFolder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -1986,7 +1987,7 @@ exports.moveDocumentFolder = (0, https_1.onCall)({ cors: http_config_1.callableC
 });
 // Enlace de descarga: verifica admin, audita la descarga y emite una URL firmada de
 // corta duración (10 min). Si el service account no puede firmar, cae al fileUrl.
-exports.getDocumentDownloadUrl = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.getDocumentDownloadUrl = (0, demo_read_only_1.onCallLectura)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const documentId = normalizeText(request.data?.documentId);
@@ -2020,7 +2021,7 @@ exports.getDocumentDownloadUrl = (0, https_1.onCall)({ cors: http_config_1.calla
         throw new https_1.HttpsError("internal", "No fue posible generar el enlace.");
     return { url };
 });
-exports.provisionResidentTemporaryAccess = (0, https_1.onCall)({
+exports.provisionResidentTemporaryAccess = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     invoker: "public",
     secrets: [email_1.resendApiKey],
@@ -2069,7 +2070,7 @@ exports.provisionResidentTemporaryAccess = (0, https_1.onCall)({
         throw new https_1.HttpsError("internal", "No fue posible restablecer la clave temporal del residente.");
     }
 });
-exports.completeResidentPasswordChange = (0, https_1.onCall)({
+exports.completeResidentPasswordChange = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     invoker: "public",
 }, async (request) => {
@@ -2148,7 +2149,7 @@ exports.completeResidentPasswordChange = (0, https_1.onCall)({
         mustChangePassword: false,
     };
 });
-exports.seedDemoData = (0, https_1.onCall)(async (request) => {
+exports.seedDemoData = (0, demo_read_only_1.onCall)(async (request) => {
     assertSuperadmin(request.auth);
     // Blindaje go-live: el seed crea cuentas con contrasenas conocidas (Demo1234*).
     // Solo se permite en el emulador o si se habilita explicitamente por env, nunca por accidente en prod.
@@ -2238,7 +2239,7 @@ exports.seedDemoData = (0, https_1.onCall)(async (request) => {
         tenantId,
     };
 });
-exports.createVisitorPass = (0, https_1.onCall)(async (request) => {
+exports.createVisitorPass = (0, demo_read_only_1.onCall)(async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte para crear visitantes.");
     }
@@ -2318,7 +2319,7 @@ exports.createVisitorPass = (0, https_1.onCall)(async (request) => {
  *    nadie hubiera dicho que sí. Ahora nace `scheduled` y **solo entra desde `autorizada`** (`R1`),
  *    lo que comprueban esta callable, la regla de Firestore y la pantalla.
  */
-exports.registerWalkInVisit = (0, https_1.onCall)(async (request) => {
+exports.registerWalkInVisit = (0, demo_read_only_1.onCall)(async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte para registrar visitas.");
@@ -2354,7 +2355,7 @@ exports.registerWalkInVisit = (0, https_1.onCall)(async (request) => {
  * aviso a los DEMÁS residentes solo sale cuando la resolución se aplicó**: avisar de una que ya
  * estaba resuelta sería contarle a la gente el resultado de su propia carrera perdida.
  */
-exports.resolveVisitAuthorization = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.resolveVisitAuthorization = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -2379,7 +2380,7 @@ exports.resolveVisitAuthorization = (0, https_1.onCall)({ cors: http_config_1.ca
     }
     return resultado;
 });
-exports.confirmPackageReceipt = (0, https_1.onCall)(async (request) => {
+exports.confirmPackageReceipt = (0, demo_read_only_1.onCall)(async (request) => {
     if (!request.auth?.uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte para confirmar paquetes.");
     }
@@ -2677,7 +2678,7 @@ exports.onBillingStatementCreated = (0, firestore_2.onDocumentCreated)({ documen
 });
 // Recordatorio de paquete en bodega: el admin reenvía el aviso in-app al
 // residente desde el módulo de Paquetería (VIV-901).
-exports.remindPackagePickup = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.remindPackagePickup = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     const tenantId = request.data?.tenantId;
     const packageId = request.data?.packageId;
     if (!tenantId || !packageId) {
@@ -2707,7 +2708,7 @@ exports.remindPackagePickup = (0, https_1.onCall)({ cors: http_config_1.callable
 });
 // Aviso agrupado tras una importación masiva de cartera: 1 notificación por
 // residente de las unidades afectadas (lo invoca el front al terminar el import).
-exports.notifyBillingBatch = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.notifyBillingBatch = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     const tenantId = request.data?.tenantId;
     const period = request.data?.period ?? "";
     const unitIds = request.data?.unitIds ?? [];
@@ -2731,7 +2732,7 @@ exports.notifyBillingBatch = (0, https_1.onCall)({ cors: http_config_1.callableC
 });
 // Recordatorio de pago: reenvía un aviso a los residentes de las unidades indicadas
 // (una unidad o todas las morosas). Lo dispara el admin manualmente.
-exports.sendBillingReminder = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.sendBillingReminder = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     const tenantId = request.data?.tenantId;
     const unitIds = request.data?.unitIds ?? [];
     if (!tenantId || !Array.isArray(unitIds) || unitIds.length === 0) {
@@ -2883,7 +2884,7 @@ const UNIT_REF_FIELDS = [
 // de las duplicadas a la superviviente —las de `UNIT_REF_FIELDS`, que sale del
 // inventario— y borra las duplicadas. Server-side por atomicidad y porque
 // tenantUsers es de escritura restringida en reglas.
-exports.mergeUnits = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.mergeUnits = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     const tenantId = normalizeText(request.data?.tenantId);
     const survivorId = normalizeText(request.data?.survivorId);
     const duplicateIds = (request.data?.duplicateIds ?? []).map((x) => normalizeText(x)).filter(Boolean);
@@ -2983,7 +2984,7 @@ exports.mergeUnits = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigi
 });
 // Notifica al residente el resultado de la revisión de su comprobante: aceptado con
 // ajuste de monto, o no aceptado (con motivo). Lo dispara el admin desde la revisión.
-exports.notifyResidentReceipt = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.notifyResidentReceipt = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -3585,7 +3586,7 @@ exports.resendWebhook = (0, https_1.onRequest)({ secrets: [email_webhook_1.resen
         res.status(500).send("internal");
     }
 });
-exports.logClientError = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.logClientError = (0, demo_read_only_1.onCallLectura)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     const message = normalizeText(request.data?.message).slice(0, 2000);
     if (!message)
         return { ok: false };
@@ -3616,7 +3617,7 @@ exports.logClientError = (0, https_1.onCall)({ cors: http_config_1.callableCorsO
 // Público (sin auth): la página /activar los llama antes de tener sesión.
 // Valida el token SIN consumirlo (GET de la página). Devuelve el estado para
 // pintar el formulario o el mensaje de invitación inválida/expirada/usada.
-exports.getAccountInvite = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.getAccountInvite = (0, demo_read_only_1.onCallLectura)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     const token = normalizeText(request.data?.token);
     if (!token)
         return { status: "invalid" };
@@ -3632,7 +3633,7 @@ exports.getAccountInvite = (0, https_1.onCall)({ cors: http_config_1.callableCor
 });
 // Consume el token (transaccional, un solo uso) y fija la contraseña. Solo aquí
 // se invalida la invitación, por eso un escáner que hace GET no la rompe.
-exports.activateAccount = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.activateAccount = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     const token = normalizeText(request.data?.token);
     const password = typeof request.data?.password === "string" ? request.data.password : "";
     if (!token)
@@ -3659,7 +3660,7 @@ exports.activateAccount = (0, https_1.onCall)({ cors: http_config_1.callableCors
     return { ok: true };
 });
 // Reenvía el acceso a un usuario operativo del mismo tenant (regenera invitación).
-exports.resendAccountInvite = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.resendAccountInvite = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes autenticarte.");
     const tenantId = normalizeText(request.data?.tenantId);
@@ -3734,7 +3735,7 @@ exports.notifyPendingVisitorExits = (0, scheduler_1.onSchedule)("0 8 * * *", asy
 // Pública a propósito: la llama el registro del landing. La contención del
 // abuso es rate limiting + verificación de correo del lado del llamador, y el
 // "un correo = un trial" que valida provisionTrialWorkspace.
-exports.createTrialWorkspace = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
+exports.createTrialWorkspace = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
     const d = request.data;
     if (!d?.email?.trim() || !d?.nombre?.trim() || !d?.conjunto?.trim() || !d?.ciudad?.trim()) {
         throw new https_1.HttpsError("invalid-argument", "Nombre, correo, conjunto y ciudad son obligatorios.");
@@ -3833,7 +3834,7 @@ exports.registrarSenalesDeAlbert = (0, scheduler_1.onSchedule)({ schedule: "ever
 // Dos pasos a propósito: sin `confirmar` devuelve la VISTA PREVIA —qué se
 // borraría y qué lo impide— y solo con `confirmar: true` borra. El orden es
 // Albert primero y Vivaru después; y si su deal está ganado, no se borra nada.
-exports.suprimirInteresado = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.suprimirInteresado = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     assertSuperadmin(request.auth);
     // Prueba de conexión: manda un identificador que no puede existir y enseña la respuesta. No
     // borra nada, y es la única forma de estrenar el camino sin hacerlo sobre una persona real.
@@ -3900,7 +3901,7 @@ exports.enviarLeadAAlbert = (0, firestore_2.onDocumentCreated)({ document: "lead
 // ambiente REAL: nace `active`, sin vencimiento y con los módulos
 // desbloqueados. Para un lead que YA tiene ambiente de prueba, la acción
 // correcta es "Convertir a cliente" en la consola de ambientes (no crea nada).
-exports.createTenantFromLead = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.createTenantFromLead = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     assertSuperadmin(request.auth);
     const leadId = request.data?.leadId?.trim();
     if (!leadId)
@@ -3952,7 +3953,7 @@ exports.createTenantFromLead = (0, https_1.onCall)({ cors: http_config_1.callabl
 // Reemplaza el mailto: recoge el mensaje y los datos de contacto, avisa al
 // equipo con el contexto del ambiente y marca el lead como CALIFICADO — que
 // es el evento más valioso del funnel.
-exports.requestAdvisorContact = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
+exports.requestAdvisorContact = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, secrets: [email_1.resendApiKey] }, async (request) => {
     const tenantId = request.data?.tenantId;
     const uid = request.auth?.uid;
     if (!tenantId || !uid) {
@@ -4052,7 +4053,7 @@ function supportAuth(auth) {
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
     return { uid, role: auth?.token?.role };
 }
-exports.createSupportTicket = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
+exports.createSupportTicket = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     const result = await (0, support_1.createSupportTicket)(request.data, uid, role);
     await writeAuditLog(request.data?.tenantId ?? "", uid, "create_support_ticket", {
@@ -4090,7 +4091,7 @@ async function autorizarReserva(tenantId, unitId, uid, tokenRole) {
     await (0, tenant_status_1.assertTenantOperable)(tenantId);
     return membership;
 }
-exports.createReservationRequest = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.createReservationRequest = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4115,7 +4116,7 @@ exports.createReservationRequest = (0, https_1.onCall)({ cors: http_config_1.cal
 // `CA11` (entrega 1.1): la mudanza del residente. Hasta el 24 ago 2026 se creaba
 // con `addDoc` desde el navegador, y el paso 4 le cerró la puerta sin que nadie lo
 // notara. Escribe el mismo documento de siempre (`construirMudanza`).
-exports.createMudanzaRequest = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.createMudanzaRequest = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4145,7 +4146,7 @@ exports.createMudanzaRequest = (0, https_1.onCall)({ cors: http_config_1.callabl
 // aquí solo se valida la sesión. La MISMA callable sirve la vista previa
 // (`dryRun: true`, no escribe nada) y la generación: así el reparto no vive
 // duplicado entre cliente y servidor.
-exports.generateCoefficientCampaign = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.generateCoefficientCampaign = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4205,7 +4206,7 @@ async function assertAdminOrResidentDeLaUnidad(tenantId, unitId, uid) {
         return;
     throw new https_1.HttpsError("permission-denied", "No puedes pedir el certificado de otra unidad.");
 }
-exports.emitClearanceCertificate = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.emitClearanceCertificate = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4234,7 +4235,7 @@ exports.emitClearanceCertificate = (0, https_1.onCall)({ cors: http_config_1.cal
     }
     return resultado;
 });
-exports.cancelClearanceCertificate = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.cancelClearanceCertificate = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4344,7 +4345,7 @@ async function identidadParaFirmar(tenantId, uid) {
         role: esConsejo ? "Consejo de administración" : "Administración",
     };
 }
-exports.regenerateMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.regenerateMonthlyReport = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4369,7 +4370,7 @@ exports.regenerateMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.call
     await writeAuditLog(tenantId, uid, "regenerate_monthly_report", { period });
     return { ok: true, reportId: (0, informe_mensual_1.idDelInforme)(tenantId, period) };
 });
-exports.issueMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", timeoutSeconds: 120, memory: "512MiB" }, async (request) => {
+exports.issueMonthlyReport = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", timeoutSeconds: 120, memory: "512MiB" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4483,7 +4484,7 @@ async function rehacerPdfDelInforme(tenantId, reportId) {
             : `informe_${(0, informe_mensual_1.idDelInforme)(tenantId, period)}`,
     });
 }
-exports.signMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.signMonthlyReport = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4527,7 +4528,7 @@ exports.signMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCo
     }
     return { ...r, pdfActualizado };
 });
-exports.voidMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.voidMonthlyReport = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4577,7 +4578,7 @@ exports.voidMonthlyReport = (0, https_1.onCall)({ cors: http_config_1.callableCo
 //
 // **Anular NO comprueba la bandera**, por lo mismo que el paz y salvo y el
 // informe mensual: apagarla no puede dejar cuotas vivas sin forma de retirarlas.
-exports.payExpenseInstallment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.payExpenseInstallment = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4609,7 +4610,7 @@ exports.payExpenseInstallment = (0, https_1.onCall)({ cors: http_config_1.callab
     }
     return r;
 });
-exports.voidExpenseInstallment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.voidExpenseInstallment = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4637,7 +4638,7 @@ exports.voidExpenseInstallment = (0, https_1.onCall)({ cors: http_config_1.calla
     }
     return r;
 });
-exports.voidExpenseWithInstallments = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.voidExpenseWithInstallments = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4673,7 +4674,7 @@ exports.voidExpenseWithInstallments = (0, https_1.onCall)({ cors: http_config_1.
  *
  * **La bandera SÍ se comprueba**: sin ella no hay planes que declarar.
  */
-exports.saveExpensePlan = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.saveExpensePlan = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4712,7 +4713,7 @@ exports.saveExpensePlan = (0, https_1.onCall)({ cors: http_config_1.callableCors
 //   · `assertFeatureEnabled`    — la bandera se comprueba EN EL SERVIDOR. La
 //     corrida por coeficiente no lo hace y por eso su bandera «no es el freno,
 //     es solo el botón»; esta sí frena.
-exports.distributeExpense = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.distributeExpense = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4748,7 +4749,7 @@ exports.distributeExpense = (0, https_1.onCall)({ cors: http_config_1.callableCo
     }
     return resultado;
 });
-exports.cancelDistribution = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.cancelDistribution = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4777,7 +4778,7 @@ exports.cancelDistribution = (0, https_1.onCall)({ cors: http_config_1.callableC
 // directa porque tocan tres colecciones a la vez dentro de una transacción, y
 // porque las reglas de Firestore no dejan al cliente escribir ni una de ellas:
 // es dinero.
-exports.applyAdvance = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.applyAdvance = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4796,7 +4797,7 @@ exports.applyAdvance = (0, https_1.onCall)({ cors: http_config_1.callableCorsOri
     }
     return resultado;
 });
-exports.undoAdvanceApplication = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.undoAdvanceApplication = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4810,7 +4811,7 @@ exports.undoAdvanceApplication = (0, https_1.onCall)({ cors: http_config_1.calla
     }
     return resultado;
 });
-exports.cancelAdvance = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.cancelAdvance = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4837,7 +4838,7 @@ exports.cancelAdvance = (0, https_1.onCall)({ cors: http_config_1.callableCorsOr
  * mire lo que mire la pantalla, así que nunca fue un problema de confianza; era
  * que una regla de negocio vivía donde el servidor no puede garantizarla.
  */
-exports.previewPaymentAllocation = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.previewPaymentAllocation = (0, demo_read_only_1.onCallLectura)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     if (!request.auth?.uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
     return (0, payments_1.vistaPreviaReparto)(request.data, request.auth.uid, request.auth?.token?.role);
@@ -4848,7 +4849,7 @@ exports.previewPaymentAllocation = (0, https_1.onCall)({ cors: http_config_1.cal
 // deja el rastro de auditoría. Es la ÚNICA vía por la que un pago toca la
 // cartera y el libro: las dos rutas del cliente —cobro manual y aprobación del
 // comprobante del residente— llaman aquí.
-exports.applyPayment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.applyPayment = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4887,7 +4888,7 @@ exports.applyPayment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOri
  * original había emitido comprobante fiscal: quien lea la auditoría tiene que
  * poder saber que hay una nota de crédito pendiente sin ir a buscarlo.
  */
-exports.revertPayment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.revertPayment = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4917,7 +4918,7 @@ exports.revertPayment = (0, https_1.onCall)({ cors: http_config_1.callableCorsOr
 // propósito, porque una fusión mal hecha no se arregla apagando un interruptor
 // y el guardián que importa —el barrido que aborta ante una referencia
 // desconocida— tiene que valer siempre.
-exports.mergePeople = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.mergePeople = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4932,7 +4933,7 @@ exports.mergePeople = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrig
     });
     return resultado;
 });
-exports.dismissDuplicatePeopleGroup = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.dismissDuplicatePeopleGroup = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4954,7 +4955,7 @@ exports.dismissDuplicatePeopleGroup = (0, https_1.onCall)({ cors: http_config_1.
 // **No van detrás de la bandera**, y es deliberado: la bandera gobierna la
 // bandeja: apagarla no puede devolver el producto al estado que permitía casar
 // una salida de −300.000 contra una entrada de +40.000.
-exports.reconcileCase = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.reconcileCase = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4973,7 +4974,7 @@ exports.reconcileCase = (0, https_1.onCall)({ cors: http_config_1.callableCorsOr
     }
     return resultado;
 });
-exports.rejectReconciliationCase = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.rejectReconciliationCase = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -4986,7 +4987,7 @@ exports.rejectReconciliationCase = (0, https_1.onCall)({ cors: http_config_1.cal
     });
     return resultado;
 });
-exports.reopenReconciliationCase = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.reopenReconciliationCase = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -5000,7 +5001,7 @@ exports.reopenReconciliationCase = (0, https_1.onCall)({ cors: http_config_1.cal
 // R7, el camino del cliente: soltar la conciliación ANTES de anular o borrar un
 // asiento desde el navegador. Sin esto, el veto de R8 convertiría el ciclo
 // automático de egresos en un error de permisos.
-exports.releaseReconciliation = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.releaseReconciliation = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -5017,7 +5018,7 @@ exports.releaseReconciliation = (0, https_1.onCall)({ cors: http_config_1.callab
 // `CA1` — el expediente nace con la línea. Lo llama el importador al terminar,
 // porque el cliente ya no puede escribir casos (R8) y sin esto la métrica «100%
 // de las líneas con expediente» dejaba de ser cierta en la siguiente carga.
-exports.ensureReconciliationCases = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.ensureReconciliationCases = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -5033,23 +5034,23 @@ exports.ensureReconciliationCases = (0, https_1.onCall)({ cors: http_config_1.ca
     }
     return resultado;
 });
-exports.replyToSupportTicket = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
+exports.replyToSupportTicket = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     return (0, support_1.replySupportTicket)(request.data, uid, role);
 });
-exports.updateSupportTicketStatus = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
+exports.updateSupportTicketStatus = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     return (0, support_1.updateSupportTicket)(request.data, uid, role);
 });
-exports.reopenSupportTicketCallable = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
+exports.reopenSupportTicketCallable = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public", secrets: [email_1.resendApiKey] }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     return (0, support_1.reopenSupportTicket)(request.data, uid, role);
 });
-exports.closeSupportTicketCallable = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.closeSupportTicketCallable = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     return (0, support_1.closeSupportTicket)(request.data, uid, role);
 });
-exports.addSupportNote = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.addSupportNote = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const { uid, role } = supportAuth(request.auth);
     return (0, support_1.addSupportInternalNote)(request.data, uid, role);
 });
@@ -5090,7 +5091,7 @@ Object.defineProperty(exports, "registrarFeedbackIa", { enumerable: true, get: f
  * la otra empezará a recibir denegaciones de Storage. Es el coste de que
  * `storage.rules` no pueda mirar la membresía.
  */
-exports.switchActiveTenant = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.switchActiveTenant = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid)
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -5123,7 +5124,7 @@ exports.switchActiveTenant = (0, https_1.onCall)({ cors: http_config_1.callableC
  * `management-companies.ts`; aquí se expone, se valida la sesión y se deja el
  * rastro de auditoría.
  */
-exports.saveManagementCompany = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.saveManagementCompany = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     assertSuperadmin(request.auth);
     const uid = request.auth.uid;
     const resultado = await (0, management_companies_1.guardarAdministradora)(request.data, uid);
@@ -5135,7 +5136,7 @@ exports.saveManagementCompany = (0, https_1.onCall)({ cors: http_config_1.callab
     });
     return resultado;
 });
-exports.setTenantManagementCompany = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
+exports.setTenantManagementCompany = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, invoker: "public" }, async (request) => {
     assertSuperadmin(request.auth);
     const uid = request.auth.uid;
     const resultado = await (0, management_companies_1.asociarConjunto)(request.data);
@@ -5215,7 +5216,7 @@ exports.sombraPqrsAlActualizarTicket = (0, firestore_2.onDocumentUpdated)("ticke
  * cuánto gastó cada conjunto en el período, cuántas llamadas y cuántas
  * fallaron. Solo superadmin: son datos de todos los conjuntos a la vez.
  */
-exports.getAiUsage = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
+exports.getAiUsage = (0, demo_read_only_1.onCallLectura)({ cors: http_config_1.callableCorsOrigins }, async (request) => {
     assertSuperadmin(request.auth);
     const desde = request.data?.from ? new Date(request.data.from) : (0, usage_report_1.inicioDelMes)();
     const hasta = request.data?.to ? new Date(request.data.to) : new Date();

@@ -9,6 +9,14 @@ service cloud.firestore {
       return signedIn() && request.auth.token.role == 'superadmin';
     }
 
+    // Vitrina demo de solo lectura: cuentas con el claim `demoReadOnly` recorren
+    // su portal completo pero no escriben nada. Se antepone a TODAS las reglas de
+    // escritura abiertas; el conjunto además queda no operable por
+    // `readOnlyDemo` en tenantOperable(), por si una cuenta perdiera el claim.
+    function isReadOnlyDemoUser() {
+      return signedIn() && request.auth.token.get('demoReadOnly', false) == true;
+    }
+
     function membershipDoc(tenantId) {
       return get(/databases/$(database)/documents/tenantUsers/$(tenantId + '_' + request.auth.uid));
     }
@@ -72,11 +80,18 @@ service cloud.firestore {
     // pueden consultarlos, pero no operar. La LECTURA nunca pasa por aquí.
     // Un tenant sin `status` se asume operable (datos previos a este campo).
     // Espejo de assertTenantOperable() en functions/src/index.ts.
+    // Un conjunto `readOnlyDemo` (vitrina de demostración) tampoco se opera.
     function tenantOperable(tenantId) {
-      return superadmin() ||
-        !exists(/databases/$(database)/documents/tenants/$(tenantId)) ||
-        !('status' in get(/databases/$(database)/documents/tenants/$(tenantId)).data) ||
-        get(/databases/$(database)/documents/tenants/$(tenantId)).data.status in ['active', 'trial'];
+      return superadmin() || (
+        !isReadOnlyDemoUser() && (
+          !exists(/databases/$(database)/documents/tenants/$(tenantId)) || (
+            get(/databases/$(database)/documents/tenants/$(tenantId)).data.get('readOnlyDemo', false) != true && (
+              !('status' in get(/databases/$(database)/documents/tenants/$(tenantId)).data) ||
+              get(/databases/$(database)/documents/tenants/$(tenantId)).data.status in ['active', 'trial']
+            )
+          )
+        )
+      );
     }
 
     // Módulos en VISTA PREVIA durante la prueba (Regla A del plan self-service):
@@ -358,7 +373,8 @@ service cloud.firestore {
         tenantRole(resource.data.tenantId, 'tenant_admin')
       );
 
-      allow create, delete: if superadmin();
+      allow create, delete: if !isReadOnlyDemoUser() && (superadmin()
+      );
 
       // Tenant admin can update only their own membership display fields.
       //
@@ -374,7 +390,7 @@ service cloud.firestore {
       // Quien concede la marca de verdad es `setCommitteeMembership`, que va con
       // Admin SDK y **no evalua estas reglas**. Si algun dia esta linea se
       // relaja, el permiso no se cae — se abre.
-      allow update: if superadmin() || (
+      allow update: if !isReadOnlyDemoUser() && (superadmin() || (
         signedIn() &&
         resource.data.uid == request.auth.uid &&
         tenantRole(resource.data.tenantId, 'tenant_admin') &&
@@ -401,6 +417,7 @@ service cloud.firestore {
         // > este bloque, que sepa que ese mensaje ya estaba.
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['isCommittee', 'committeeSince', 'committeeGrantedBy'])
+      )
       );
     }
 
@@ -412,7 +429,7 @@ service cloud.firestore {
       );
 
       // Allow users to update only their own profile while keeping identity and role immutable.
-      allow update: if signedIn() && uid == request.auth.uid &&
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && uid == request.auth.uid &&
         request.resource.data.uid == resource.data.uid &&
         request.resource.data.role == resource.data.role &&
         request.resource.data.tenantId == resource.data.tenantId &&
@@ -429,7 +446,8 @@ service cloud.firestore {
         // dato no se ensucie. Solo condiciona `tema` y solo si esta presente:
         // una edicion de perfil corriente no la toca.
         (!('tema' in request.resource.data) ||
-          request.resource.data.tema in ['claro', 'oscuro']);
+          request.resource.data.tema in ['claro', 'oscuro'])
+      );
 
       allow create, delete: if false;
     }
@@ -444,15 +462,20 @@ service cloud.firestore {
     // lectura de avisos, no operación del conjunto, así que NO pasa por
     // tenantOperable: un suspendido puede seguir leyendo.
     match /pushTokens/{token} {
-      allow read, delete: if signedIn() && (
+      allow read: if signedIn() && (
+        superadmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow delete: if !isReadOnlyDemoUser() && signedIn() && (
         superadmin() ||
         resource.data.userId == request.auth.uid
       );
 
-      allow create, update: if signedIn() &&
+      allow create, update: if !isReadOnlyDemoUser() && (signedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.tenantId is string &&
-        tenantMember(request.resource.data.tenantId);
+        tenantMember(request.resource.data.tenantId)
+      );
     }
 
     match /notifications/{docId} {
@@ -465,38 +488,44 @@ service cloud.firestore {
         (!('tenantId' in resource.data) || resource.data.tenantId == null)
       );
 
-      allow create: if signedIn() && request.resource.data.userId is string && request.resource.data.userId == request.auth.uid && (
+      allow create: if !isReadOnlyDemoUser() && (signedIn() && request.resource.data.userId is string && request.resource.data.userId == request.auth.uid && (
         superadmin() ||
         (
           request.resource.data.tenantId is string &&
           sameTenant(request.resource.data.tenantId)
         )
+      )
       );
 
-      allow update: if signedIn() && resource.data.userId == request.auth.uid &&
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && resource.data.userId == request.auth.uid &&
         request.resource.data.userId == resource.data.userId &&
         request.resource.data.tenantId == resource.data.tenantId &&
         request.resource.data.type == resource.data.type &&
         request.resource.data.title == resource.data.title &&
         request.resource.data.description == resource.data.description &&
-        request.resource.data.link == resource.data.link;
+        request.resource.data.link == resource.data.link
+      );
 
-      allow delete: if signedIn() && (
+      allow delete: if !isReadOnlyDemoUser() && (signedIn() && (
         superadmin() ||
         (
           resource.data.tenantId is string &&
           tenantRole(resource.data.tenantId, 'tenant_admin')
         )
+      )
       );
     }
 
     match /units/{docId} {
       allow read: if signedIn() && sameTenant(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /people/{docId} {
@@ -515,17 +544,18 @@ service cloud.firestore {
       // escriba no es que no se pueda. Esta regla cierra la puerta del cliente; el
       // invariante lo sostiene `revocarAccesoDeResidente`, que ya no toca una cuenta
       // que no sea residente de este conjunto.
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
         && puertaDeBuzonesPermite(request.resource.data.tenantId, request.resource.data.get('email', ''))
-        && !('authUid' in request.resource.data);
+        && !('authUid' in request.resource.data)
+      );
 
       // Al ACTUALIZAR, solo si el correo CAMBIA. `updateDoc` fusiona y la regla
       // evalúa el documento RESULTANTE, así que mirar el correo siempre
       // bloquearía cambiarle el teléfono a cualquiera de las once direcciones
       // que ya están dentro — a las que esta ficha protege por la SALIDA, no
       // echándolas. Misma trampa que `calendarioDeCobranzaValido`.
-      allow update: if tenantOperable(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
         // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
         && request.resource.data.tenantId == resource.data.tenantId
@@ -535,9 +565,11 @@ service cloud.firestore {
         )
         // Compara, no prohíbe que exista: reescribir la ficha con el MISMO puntero no
         // lo cambia y sigue permitido.
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authUid']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['authUid'])
+      );
 
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     // Credenciales de las cuentas de prueba del trial. Contienen contraseñas en
@@ -570,16 +602,20 @@ service cloud.firestore {
     // mismo sobre su propio avance.
     match /tenantOnboarding/{tenantId} {
       allow read: if signedIn() && tenantAdminOrSuper(tenantId);
-      allow create, update: if signedIn() && tenantAdminOrSuper(tenantId)
-        && request.resource.data.tenantId == tenantId;
-      allow delete: if signedIn() && superadmin();
+      allow create, update: if !isReadOnlyDemoUser() && (signedIn() && tenantAdminOrSuper(tenantId)
+        && request.resource.data.tenantId == tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (signedIn() && superadmin()
+      );
     }
 
     match /tenantSettings/{tenantId} {
       allow read: if signedIn() && sameTenant(tenantId);
-      allow create, update: if tenantOperable(tenantId) && (signedIn() && tenantAdminOrSuper(tenantId) && request.resource.data.tenantId == tenantId)
-        && calendarioDeCobranzaValido(request.resource.data);
-      allow delete: if tenantOperable(tenantId) && (signedIn() && superadmin());
+      allow create, update: if !isReadOnlyDemoUser() && (tenantOperable(tenantId) && (signedIn() && tenantAdminOrSuper(tenantId) && request.resource.data.tenantId == tenantId)
+        && calendarioDeCobranzaValido(request.resource.data)
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(tenantId) && (signedIn() && superadmin())
+      );
     }
 
     // **`communications` — la lectura respeta la audiencia (`D-2b`, 15 sep 2026).**
@@ -610,12 +646,14 @@ service cloud.firestore {
           )
         )
       );
-      allow create: if signedIn() && request.resource.data.tenantId is string && tenantOperable(request.resource.data.tenantId)
-        && tenantAdminOrSuper(request.resource.data.tenantId);
+      allow create: if !isReadOnlyDemoUser() && (signedIn() && request.resource.data.tenantId is string && tenantOperable(request.resource.data.tenantId)
+        && tenantAdminOrSuper(request.resource.data.tenantId)
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if signedIn() && resource.data.tenantId is string && tenantOperable(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && resource.data.tenantId is string && tenantOperable(resource.data.tenantId)
         && tenantAdminOrSuper(resource.data.tenantId)
-        && request.resource.data.tenantId == resource.data.tenantId;
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
       // **`L-14` · un comunicado no se borra: se archiva** (20 sep 2026, decisión de David: «se
       // conserva todo»). La pantalla de Comunicaciones ya no borra —`archiveCommunication` escribe
       // `status: "archived"` con su autor y su fecha—, y la regla lo sostiene: sin esto, el borrado
@@ -626,8 +664,9 @@ service cloud.firestore {
       //
       // **El superadministrador conserva el borrado**: es quien atiende una petición de supresión
       // de datos, y esa vía tiene que existir en algún sitio.
-      allow delete: if signedIn() && resource.data.tenantId is string && tenantOperable(resource.data.tenantId)
-        && superadmin();
+      allow delete: if !isReadOnlyDemoUser() && (signedIn() && resource.data.tenantId is string && tenantOperable(resource.data.tenantId)
+        && superadmin()
+      );
     }
 
     // ── `L-13` · quién vio un comunicado (17 sep 2026) ───────────────────────
@@ -650,7 +689,7 @@ service cloud.firestore {
         resource.data.uid == request.auth.uid
       );
 
-      allow create, update: if signedIn() && request.resource.data.tenantId is string
+      allow create, update: if !isReadOnlyDemoUser() && (signedIn() && request.resource.data.tenantId is string
         && tenantOperable(request.resource.data.tenantId)
         && sameTenant(request.resource.data.tenantId)
         && request.resource.data.uid == request.auth.uid
@@ -658,7 +697,8 @@ service cloud.firestore {
         && docId == request.resource.data.communicationId + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['tenantId', 'communicationId', 'uid', 'name', 'seenAt'])
         // CF9: ni el conjunto ni el dueño se mudan en una segunda pasada.
-        && (resource == null || (resource.data.tenantId == request.resource.data.tenantId && resource.data.uid == request.auth.uid));
+        && (resource == null || (resource.data.tenantId == request.resource.data.tenantId && resource.data.uid == request.auth.uid))
+      );
 
       allow delete: if false;
     }
@@ -668,17 +708,20 @@ service cloud.firestore {
       allow read: if signedIn() && relaxedTenantCollection(collection) && resource.data.tenantId is string && sameTenant(resource.data.tenantId);
 
       // Strict write policy: tenant admins manage operational collections, residents limited per collection below.
-      allow create: if signedIn() && relaxedTenantCollection(collection) && request.resource.data.tenantId is string && tenantOperable(request.resource.data.tenantId) && (
+      allow create: if !isReadOnlyDemoUser() && (signedIn() && relaxedTenantCollection(collection) && request.resource.data.tenantId is string && tenantOperable(request.resource.data.tenantId) && (
         superadmin() || tenantRole(request.resource.data.tenantId, 'tenant_admin')
+      )
       );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if signedIn() && relaxedTenantCollection(collection) && resource.data.tenantId is string && tenantOperable(resource.data.tenantId) && (
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && relaxedTenantCollection(collection) && resource.data.tenantId is string && tenantOperable(resource.data.tenantId) && (
         superadmin() || tenantRole(resource.data.tenantId, 'tenant_admin')
-      ) && request.resource.data.tenantId == resource.data.tenantId;
+      ) && request.resource.data.tenantId == resource.data.tenantId
+      );
 
       // Delete must validate against existing resource because request.resource is null on deletes.
-      allow delete: if signedIn() && relaxedTenantCollection(collection) && resource.data.tenantId is string && tenantOperable(resource.data.tenantId) && (
+      allow delete: if !isReadOnlyDemoUser() && (signedIn() && relaxedTenantCollection(collection) && resource.data.tenantId is string && tenantOperable(resource.data.tenantId) && (
         superadmin() || tenantRole(resource.data.tenantId, 'tenant_admin')
+      )
       );
     }
 
@@ -688,14 +731,15 @@ service cloud.firestore {
         tenantAdminOrSuper(resource.data.tenantId) ||
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(request.resource.data.tenantId) ||
         (
           residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
           request.resource.data.residentUserId == request.auth.uid
         )
-      ) && isValidInvitationWindow(request.resource.data.startAt, request.resource.data.endAt));
-      allow update, delete: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      ) && isValidInvitationWindow(request.resource.data.startAt, request.resource.data.endAt))
+      );
+      allow update, delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           residentOwnUnit(resource.data.tenantId, resource.data.unitId) &&
@@ -709,7 +753,8 @@ service cloud.firestore {
       )
       // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto. En un borrado no hay
       // documento nuevo que comparar.
-      && (request.resource == null || request.resource.data.tenantId == resource.data.tenantId));
+      && (request.resource == null || request.resource.data.tenantId == resource.data.tenantId))
+      );
     }
 
     match /visitorPasses/{docId} {
@@ -718,15 +763,16 @@ service cloud.firestore {
         securityGuardRole(resource.data.tenantId) ||
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(request.resource.data.tenantId) ||
         (
           residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
           request.resource.data.createdBy == request.auth.uid &&
           paseDelResidenteBienFormado(request.resource.data)
         )
-      ));
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      ))
+      );
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         // **`L-08b` · el residente solo REVOCA lo suyo** (18 sep 2026). Esta rama le dejaba
         // reescribir cualquier campo de su pase salvo la unidad —la vigencia, el estado, la entrada—,
@@ -826,15 +872,17 @@ service cloud.firestore {
         )
       )
       // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto.
-      && request.resource.data.tenantId == resource.data.tenantId);
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      && request.resource.data.tenantId == resource.data.tenantId)
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           residentOwnUnit(resource.data.tenantId, resource.data.unitId) &&
           resource.data.createdBy == request.auth.uid &&
           request.resource == null
         )
-      ));
+      ))
+      );
     }
 
     match /visitorAuthorizations/{docId} {
@@ -846,16 +894,17 @@ service cloud.firestore {
       // El buffer de 15 min (comparación de wall-clock) no es zona-horaria-segura;
       // el cliente ya lo valida en hora local. Para el admin (confiable) no se
       // aplica en la regla para no rechazar visitas válidas del mismo día.
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(request.resource.data.tenantId) ||
         (
           residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
           request.resource.data.createdBy == request.auth.uid &&
           isDateTimeAtOrAfterBuffer(request.resource.data.startDate, request.resource.data.startTime, 15)
         )
-      ));
+      ))
+      );
 
-      allow update, delete: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      allow update, delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           residentOwnUnit(resource.data.tenantId, resource.data.unitId) &&
@@ -869,7 +918,8 @@ service cloud.firestore {
       )
       // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto. En un borrado no hay
       // documento nuevo que comparar.
-      && (request.resource == null || request.resource.data.tenantId == resource.data.tenantId));
+      && (request.resource == null || request.resource.data.tenantId == resource.data.tenantId))
+      );
     }
 
     // `advanceAppliedAmount` (FLOW-002 R4) lo escribe SOLO el servidor, y esta es
@@ -923,21 +973,24 @@ service cloud.firestore {
       //     el autor que quisiera. **Es la lección de `CF8` al revés**: allí la
       //     callable escribía lo que la regla vetaba; aquí la regla veta lo que
       //     solo la callable debe escribir.
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
         && request.resource.data.get('advanceAppliedAmount', 0) == 0
         && request.resource.data.get('sourceExpenseId', '') == ''
         && request.resource.data.get('status', '') != 'cancelled'
         && request.resource.data.get('cancelledBy', '') == ''
-        && request.resource.data.get('cancellationReason', '') == '';
+        && request.resource.data.get('cancellationReason', '') == ''
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
         && request.resource.data.tenantId == resource.data.tenantId
         && request.resource.data.get('advanceAppliedAmount', 0) == resource.data.get('advanceAppliedAmount', 0)
         && request.resource.data.get('sourceExpenseId', '') == resource.data.get('sourceExpenseId', '')
         && request.resource.data.get('status', '') != 'cancelled'
         && request.resource.data.get('cancelledBy', '') == resource.data.get('cancelledBy', '')
-        && request.resource.data.get('cancellationReason', '') == resource.data.get('cancellationReason', '');
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+        && request.resource.data.get('cancellationReason', '') == resource.data.get('cancellationReason', '')
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // ── Anticipos (FLOW-002) ───────────────────────────────────
@@ -992,31 +1045,40 @@ service cloud.firestore {
     // Cobros programados (F3): solo admin; el cron los publica con Admin SDK.
     match /billingSchedules/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // Campañas de cobro (C1): solo admin; el cron las crea con Admin SDK.
     match /billingCampaigns/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // Recordatorios programados: solo admin; el cron los envía con Admin SDK.
     match /billingReminderJobs/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // ── Finanzas (módulo contable PH, F1) ──────────────────────
@@ -1088,18 +1150,19 @@ service cloud.firestore {
       // **Alta**: nace sin nada de lo que sella el servidor **y SIN PLAN**. El
       // calendario se declara después, por `saveExpensePlan` — ver el bloque de
       // abajo. Un egreso nace siempre como lo que siempre fue: un importe.
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && previewModuleWritable(request.resource.data.tenantId)
         && egresoSinSellosDelServidor(request.resource.data)
         && !egresoConPlan(request.resource.data)
-        && cuentaDelMovimientoValida(request.resource.data);
+        && cuentaDelMovimientoValida(request.resource.data)
+      );
 
       // **Edición**: `paidAmount` y los sellos de anulación **no se mueven desde el
       // cliente**, y **con plan el ESTADO tampoco**: lo deriva el servidor al pagar
       // o al anular. Sin plan, el estado se cambia como siempre — los 52 egresos de
       // producción no notan esta regla.
-      allow update: if tenantOperable(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && previewModuleWritable(resource.data.tenantId)
         // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
@@ -1127,17 +1190,19 @@ service cloud.firestore {
         && (
           !egresoConPlan(request.resource.data)
           || request.resource.data.status == resource.data.status
-        );
+        )
+      );
 
       // **Borrar**: un egreso con cuotas PAGADAS no se borra desde el cliente.
       // Cada cuota pagada dejó un asiento en el libro, y puede estar conciliado
       // contra una línea del banco: borrar la factura dejaría el libro hablando de
       // una cuenta por pagar que ya no existe. Lo que corresponde es anularla, que
       // conserva lo pagado (`RN-08`).
-      allow delete: if tenantOperable(resource.data.tenantId)
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && previewModuleWritable(resource.data.tenantId)
-        && resource.data.get('paidAmount', 0) == 0;
+        && resource.data.get('paidAmount', 0) == 0
+      );
     }
 
     // ✅ **`R8` CERRADO (4 sep 2026, decisión de David).**
@@ -1162,10 +1227,12 @@ service cloud.firestore {
     // conjunto se valida en el formulario; la regla no puede consultarla.
     match /vendors/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
       allow delete: if false;
     }
 
@@ -1199,11 +1266,14 @@ service cloud.firestore {
         tenantAdminOrSuper(resource.data.tenantId) ||
         (tenantRole(resource.data.tenantId, 'resident') && resource.data.active == true)
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // El saldo inicial de cada cuenta, fuera del documento de la cuenta. El id
@@ -1211,11 +1281,14 @@ service cloud.firestore {
     // el dato que no podia quedarse arriba.
     match /bankAccountBalances/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // `PRD-V-FLOW-004` R8 — **el enlace con el libro lo escribe SOLO el servidor.**
@@ -1239,19 +1312,22 @@ service cloud.firestore {
     // que se quiere cuando hay dinero conciliado debajo.
     match /bankStatementLines/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
         && request.resource.data.get('reconciled', false) == false
         && request.resource.data.get('matchedLedgerEntryId', null) == null
-        && request.resource.data.get('matchedTransferId', null) == null;
+        && request.resource.data.get('matchedTransferId', null) == null
+      );
       // PRD-V-FEAT-010 2b: el enlace con un tramo de traspaso, igual que el del
       // asiento, lo escribe SOLO el servidor.
-      allow update: if tenantOperable(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
         // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
         && request.resource.data.tenantId == resource.data.tenantId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reconciled', 'matchedLedgerEntryId', 'matchedTransferId', 'matchedTransferLeg'].toSet());
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId));
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reconciled', 'matchedLedgerEntryId', 'matchedTransferId', 'matchedTransferLeg'].toSet())
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+      );
     }
 
     // `PRD-V-FEAT-005` — las decisiones sobre el padron duplicado.
@@ -1329,25 +1405,28 @@ service cloud.firestore {
       //
       // Segundo nivel obligatorio: el primer nivel es la estructura del libro
       // —Ingresos y Egresos— y una tercera raiz no seria ni una cosa ni otra.
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && previewModuleWritable(request.resource.data.tenantId)
         && docId == request.resource.data.tenantId + '_' + request.resource.data.code
-        && request.resource.data.code.matches('^[1-9][0-9]{0,2}\\.([5-9][0-9]|[1-9][0-9]{2})$');
+        && request.resource.data.code.matches('^[1-9][0-9]{0,2}\\.([5-9][0-9]|[1-9][0-9]{2})$')
+      );
 
       // El codigo y el conjunto son inmutables; el nombre y el estado, no.
-      allow update: if tenantOperable(request.resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && previewModuleWritable(request.resource.data.tenantId)
         && docId == request.resource.data.tenantId + '_' + request.resource.data.code
         && request.resource.data.code == resource.data.code
-        && request.resource.data.tenantId == resource.data.tenantId;
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
 
       // R3: las cuentas sembradas no se borran. Se desactivan.
-      allow delete: if tenantOperable(resource.data.tenantId)
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && previewModuleWritable(resource.data.tenantId)
-        && !('systemKey' in resource.data);
+        && !('systemKey' in resource.data)
+      );
     }
 
     match /ledgerEntries/{docId} {
@@ -1396,15 +1475,16 @@ service cloud.firestore {
       // tocable se queda en `updatedBy`/`updatedAt`, o sea **nada util**. Es lo
       // correcto — lo unico que el cliente podia hacerle era conciliarlo, y eso
       // ahora pasa por la callable.
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) && previewModuleWritable(request.resource.data.tenantId))
         && !(request.resource.data.get('sourceType', '') in ['billingStatement', 'advance'])
         && request.resource.data.get('reconciled', false) == false
         && request.resource.data.get('bankStatementLineId', null) == null
         // PRD-V-FEAT-010 · la cuenta es del conjunto, o es la que copia un reverso
         // del asiento que anula (ver `reversoConLaCuentaDelOriginal`).
         && (cuentaDelMovimientoValida(request.resource.data)
-              || reversoConLaCuentaDelOriginal(request.resource.data));
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+              || reversoConLaCuentaDelOriginal(request.resource.data))
+      );
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
         // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
         && request.resource.data.tenantId == resource.data.tenantId
         && cuentaIgualOValida(request.resource.data, resource.data)
@@ -1413,13 +1493,15 @@ service cloud.firestore {
         && (resource.data.get('sourceType', '') in ['billingStatement', 'advance']
               ? request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['updatedBy', 'updatedAt'])
-              : !(request.resource.data.get('sourceType', '') in ['billingStatement', 'advance']));
+              : !(request.resource.data.get('sourceType', '') in ['billingStatement', 'advance']))
+      );
       // Borrar tampoco: un asiento de cobro o de anticipo se anula con su
       // reverso, que lo escribe el servidor. Borrarlo desde el navegador quitaria
       // el ingreso del libro dejando viva la cuota o el saldo a favor que lo
       // justifica, y sin rastro de que existio.
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
-        && !(resource.data.get('sourceType', '') in ['billingStatement', 'advance']);
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId) && previewModuleWritable(resource.data.tenantId))
+        && !(resource.data.get('sourceType', '') in ['billingStatement', 'advance'])
+      );
     }
 
     // Secuencial de comprobantes: se lee/escribe dentro de una transacción.
@@ -1427,11 +1509,14 @@ service cloud.firestore {
     // transacción pueda inicializar el contador.
     match /financialCounters/{docId} {
       allow read: if signedIn() && (resource == null || tenantAdminOrSuper(resource.data.tenantId));
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && superadmin());
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && superadmin())
+      );
     }
 
     // Comprobantes/recibos: admin todos; residente solo los suyos (por unidad).
@@ -1452,7 +1537,8 @@ service cloud.firestore {
         residentOwnUnit(resource.data.tenantId, resource.data.payerUnitId)
       );
       allow create, update: if false;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     // Repositorio documental del conjunto. **Una sola coleccion con contenido
@@ -1495,11 +1581,14 @@ service cloud.firestore {
         (tenantRole(resource.data.tenantId, 'resident') &&
           resource.data.get('category', '') in ['asamblea', 'comunicado', 'acuerdo', 'reglamento', 'plano', 'memoria', 'otro'])
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     // Carpetas del repositorio documental (sistema tipo Drive). Solo admin del
@@ -1529,15 +1618,18 @@ service cloud.firestore {
       );
       // `PRD-V-FIX-001` entrega 2: la politica por area la escribe el administrador desde
       // el cliente (§11.1), asi que aqui se validan sus tipos.
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)) &&
-        politicaDeReservaValida(request.resource.data);
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)) &&
+        politicaDeReservaValida(request.resource.data)
+      );
       // CF9: el `update` miraba solo el `tenantId` NUEVO, y reescribirlo al propio dejaba a
       // un administrador quedarse el area de otro conjunto. Manda el conjunto de ANTES, y
       // no cambia.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId)) &&
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId)) &&
         request.resource.data.tenantId == resource.data.tenantId &&
-        politicaDeReservaValida(request.resource.data);
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+        politicaDeReservaValida(request.resource.data)
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /tickets/{docId} {
@@ -1545,16 +1637,17 @@ service cloud.firestore {
         tenantAdminOrSuper(resource.data.tenantId) ||
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(request.resource.data.tenantId) ||
         (
           residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
           request.resource.data.createdBy == request.auth.uid
         )
-      ));
+      ))
+      );
 
       // Resident can update only own ticket, admin/superadmin can manage all tenant tickets.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           residentOwnUnit(resource.data.tenantId, resource.data.unitId) &&
@@ -1563,7 +1656,8 @@ service cloud.firestore {
         )
       )
       // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto.
-      && request.resource.data.tenantId == resource.data.tenantId);
+      && request.resource.data.tenantId == resource.data.tenantId)
+      );
     }
 
     // ── Soporte al cliente (PRD-V-FEAT-001) ──────────────────────────────────
@@ -1643,13 +1737,14 @@ service cloud.firestore {
       // El servidor cuenta aforo y cupo por `amenityId`, y la pagina del
       // administrador la guardaba sin el: no ocupaba nada y un residente podia
       // reservar encima. Esta condicion es la que sostiene el arreglo.
-      allow create: if tenantOperable(request.resource.data.tenantId) && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (
         signedIn() && tenantAdminOrSuper(request.resource.data.tenantId) &&
         request.resource.data.amenityId is string && request.resource.data.amenityId.size() > 0
+      )
       );
 
       // Tenant admins and superadmin can fully manage reservations.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           residentOwnUnit(resource.data.tenantId, resource.data.unitId) &&
@@ -1670,9 +1765,11 @@ service cloud.firestore {
         request.resource == null ||
         !request.resource.data.diff(resource.data).changedKeys().hasAny(['date', 'startTime']) ||
         reservaConAntelacion(resource.data.tenantId, request.resource.data.date, request.resource.data.startTime, 30)
-      ));
+      ))
+      );
 
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && tenantAdminOrSuper(resource.data.tenantId));
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /services/{docId} {
@@ -1682,11 +1779,14 @@ service cloud.firestore {
         tenantAdminOrSuper(resource.data.tenantId) ||
         (tenantRole(resource.data.tenantId, 'resident') && resource.data.status == 'active')
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /packages/{docId} {
@@ -1695,17 +1795,18 @@ service cloud.firestore {
         securityGuardRole(resource.data.tenantId) ||
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(request.resource.data.tenantId) ||
         (
           securityGuardRole(request.resource.data.tenantId) &&
           request.resource.data.status == 'pending' &&
           request.resource.data.registeredBy == request.auth.uid
         )
-      ));
+      ))
+      );
 
       // Resident can only acknowledge receipt by setting delivered status.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && sameTenant(resource.data.tenantId) && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           securityGuardRole(resource.data.tenantId) &&
@@ -1722,7 +1823,8 @@ service cloud.firestore {
           request.resource.data.status == 'delivered' &&
           request.resource.data.receivedBy == request.auth.uid
         )
-      ));
+      ))
+      );
     }
 
     match /auditLogs/{docId} {
@@ -1791,7 +1893,8 @@ service cloud.firestore {
 
     match /plans/{planId} {
       allow read: if signedIn();
-      allow write: if superadmin();
+      allow write: if !isReadOnlyDemoUser() && (superadmin()
+      );
     }
 
     // ─── Certificados de paz y salvo (PRD-V-FEAT-004 §11.2) ──────────────────
@@ -1874,14 +1977,17 @@ service cloud.firestore {
         tenantAdminOrSuper(resource.data.tenantId) ||
         tenantRole(resource.data.tenantId, 'resident')
       );
-      allow create: if tenantOperable(request.resource.data.tenantId)
-        && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId);
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
+        && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId)
-        && signedIn() && tenantAdminOrSuper(resource.data.tenantId);
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
+        && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
+      );
     }
 
     match /meterReadings/{docId} {
@@ -1936,20 +2042,23 @@ service cloud.firestore {
           && d.approvedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
       }
       allow read: if signedIn() && (resource == null || tenantAdminOrSuper(resource.data.tenantId));
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && presupuestoBienFormado(docId)
-        && request.resource.data.createdBy == request.auth.uid;
-      allow update: if tenantOperable(resource.data.tenantId)
+        && request.resource.data.createdBy == request.auth.uid
+      );
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && resource.data.status == 'borrador'
         && request.resource.data.tenantId == resource.data.tenantId
         && request.resource.data.year == resource.data.year
         && (presupuestoBienFormado(docId) || aprobacionValida())
-        && request.resource.data.updatedBy == request.auth.uid;
-      allow delete: if tenantOperable(resource.data.tenantId)
+        && request.resource.data.updatedBy == request.auth.uid
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
-        && resource.data.status == 'borrador';
+        && resource.data.status == 'borrador'
+      );
     }
 
     // PRD-V-FEAT-010 · la tesoreria: traspasos y caja chica. Nada de esto es un
@@ -1985,7 +2094,7 @@ service cloud.firestore {
     // que el estado, quien y cuando.
     match /treasuryTransfers/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && request.resource.data.status == 'registrado'
         && request.resource.data.amount is number && request.resource.data.amount > 0
@@ -2008,8 +2117,9 @@ service cloud.firestore {
           || (request.resource.data.kind == 'cierre'
             && cajaAbiertaAntes(request.resource.data.fromAccountId, request.resource.data.tenantId)
             && cuentaDelConjunto(request.resource.data.toAccountId, request.resource.data.tenantId))
-        );
-      allow update: if tenantOperable(resource.data.tenantId)
+        )
+      );
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && resource.data.status == 'registrado'
         // 2b: con un tramo conciliado no se anula: la linea del banco quedaria
@@ -2020,7 +2130,8 @@ service cloud.firestore {
         && request.resource.data.voidedBy == request.auth.uid
         && request.resource.data.voidedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'voidedAt', 'voidedBy', 'updatedAt', 'updatedBy']);
+             .hasOnly(['status', 'voidedAt', 'voidedBy', 'updatedAt', 'updatedBy'])
+      );
       allow delete: if false;
     }
 
@@ -2034,22 +2145,24 @@ service cloud.firestore {
     // que si puede: que se cierra una vez, sin cambiar nada mas, y que no se borra.
     match /pettyCashFunds/{docId} {
       allow read: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId)
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(request.resource.data.tenantId)
         && request.resource.data.status == 'abierta'
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.limit is number && request.resource.data.limit > 0
         && request.resource.data.sourceAccountId is string
         && cuentaDelConjunto(request.resource.data.sourceAccountId, request.resource.data.tenantId)
-        && request.resource.data.createdBy == request.auth.uid;
-      allow update: if tenantOperable(resource.data.tenantId)
+        && request.resource.data.createdBy == request.auth.uid
+      );
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId)
         && signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         && resource.data.status == 'abierta'
         && request.resource.data.status == 'cerrada'
         && request.resource.data.closedBy == request.auth.uid
         && request.resource.data.closedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'closedAt', 'closedBy', 'updatedAt', 'updatedBy']);
+             .hasOnly(['status', 'closedAt', 'closedBy', 'updatedAt', 'updatedBy'])
+      );
       allow delete: if false;
     }
 
@@ -2124,17 +2237,21 @@ service cloud.firestore {
     // Espejo del lector: src/lib/feature-flags/ y functions/src/feature-flags.ts.
     match /featureFlags/{flagId} {
       allow read: if signedIn();
-      allow create, update: if superadmin() &&
+      allow create, update: if !isReadOnlyDemoUser() && (superadmin() &&
         (!('enabled' in request.resource.data) || request.resource.data.enabled is bool) &&
-        (!('killSwitch' in request.resource.data) || request.resource.data.killSwitch is bool);
-      allow delete: if superadmin();
+        (!('killSwitch' in request.resource.data) || request.resource.data.killSwitch is bool)
+      );
+      allow delete: if !isReadOnlyDemoUser() && (superadmin()
+      );
     }
 
     match /featureFlagOverrides/{tenantId} {
       allow read: if superadmin() || tenantMember(tenantId);
-      allow create, update: if superadmin() &&
-        (!('flags' in request.resource.data) || request.resource.data.flags is map);
-      allow delete: if superadmin();
+      allow create, update: if !isReadOnlyDemoUser() && (superadmin() &&
+        (!('flags' in request.resource.data) || request.resource.data.flags is map)
+      );
+      allow delete: if !isReadOnlyDemoUser() && (superadmin()
+      );
     }
 
     // Solicitudes de cambio de unidad
@@ -2145,18 +2262,20 @@ service cloud.firestore {
         // Admin del tenant o superadmin pueden leer
         tenantAdminOrSuper(resource.data.tenantId)
       );
-      allow create: if signedIn() && (
+      allow create: if !isReadOnlyDemoUser() && (signedIn() && (
         // Solo el propio residente puede crear su solicitud, y solo para su tenant
         request.resource.data.userId == request.auth.uid &&
         tenantRole(request.resource.data.tenantId, 'resident') &&
         request.resource.data.tenantId == membershipDoc(request.resource.data.tenantId).data.tenantId
+      )
       );
-      allow update: if signedIn() && (
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && (
         // Solo admin del tenant o superadmin pueden aprobar/rechazar
         tenantAdminOrSuper(resource.data.tenantId)
       )
         // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto.
-        && request.resource.data.tenantId == resource.data.tenantId;
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
       allow delete: if false;
     }
 
@@ -2171,11 +2290,12 @@ service cloud.firestore {
         )
       );
       // Only tenant admins and superadmins can create surveys or do full updates
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // Admins can update any field; residents can only touch responseCount
       // Note: FieldValue.increment() is a server sentinel — arithmetic comparison in rules
       // is not possible. hasOnly(['responseCount']) is a sufficient guard.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && (
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && (
         tenantAdminOrSuper(resource.data.tenantId) ||
         (
           tenantRole(resource.data.tenantId, 'resident') &&
@@ -2184,8 +2304,10 @@ service cloud.firestore {
         )
       ))
         // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto.
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /survey_responses/{docId} {
@@ -2197,11 +2319,12 @@ service cloud.firestore {
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
       // Residents can create their own response only (write-once — update and delete are denied)
-      allow create: if signedIn() &&
+      allow create: if !isReadOnlyDemoUser() && (signedIn() &&
         residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
         request.resource.data.tenantId is string &&
         request.resource.data.unitId is string &&
-        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId;
+        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId
+      );
       allow update, delete: if false;
     }
     // ─── Comprobantes de pago (residente sube, admin revisa) ─────────────────
@@ -2213,15 +2336,18 @@ service cloud.firestore {
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
       // Residents can upload their own receipt only.
-      allow create: if signedIn() &&
+      allow create: if !isReadOnlyDemoUser() && (signedIn() &&
         residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
         request.resource.data.uploadedBy == request.auth.uid &&
-        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId;
+        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId
+      );
       // Only admins can update status (approve/reject); residents cannot edit.
-      allow update: if signedIn() && tenantAdminOrSuper(resource.data.tenantId)
+      allow update: if !isReadOnlyDemoUser() && (signedIn() && tenantAdminOrSuper(resource.data.tenantId)
         // CF9 al revés: quien edita lo suyo no lo empuja a otro conjunto.
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if signedIn() && tenantAdminOrSuper(resource.data.tenantId);
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (signedIn() && tenantAdminOrSuper(resource.data.tenantId)
+      );
     }
     // ─── Firmas de reglamento (REG-01) ───────────────────────────────────────
 
@@ -2234,22 +2360,26 @@ service cloud.firestore {
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
       // Residents can create their own signature only (write-once — update and delete are denied)
-      allow create: if signedIn() &&
+      allow create: if !isReadOnlyDemoUser() && (signedIn() &&
         residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
         request.resource.data.tenantId is string &&
         request.resource.data.unitId is string &&
         request.resource.data.signedBy == request.auth.uid &&
-        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId;
+        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId
+      );
       allow update, delete: if false;
     }
 
     match /committee_agreements/{docId} {
       allow read: if signedIn() && sameTenant(resource.data.tenantId);
-      allow create: if tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId));
+      allow create: if !isReadOnlyDemoUser() && (tenantOperable(request.resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(request.resource.data.tenantId))
+      );
       // CF9: decide el conjunto de ANTES, y el `tenantId` no se muda.
-      allow update: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
-        && request.resource.data.tenantId == resource.data.tenantId;
-      allow delete: if tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId));
+      allow update: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+        && request.resource.data.tenantId == resource.data.tenantId
+      );
+      allow delete: if !isReadOnlyDemoUser() && (tenantOperable(resource.data.tenantId) && (signedIn() && tenantAdminOrSuper(resource.data.tenantId))
+      );
     }
 
     match /committee_agreement_signatures/{docId} {
@@ -2260,12 +2390,13 @@ service cloud.firestore {
         residentOwnUnit(resource.data.tenantId, resource.data.unitId)
       );
       // El residente crea solo la firma de su unidad (write-once; update/delete denegados).
-      allow create: if signedIn() &&
+      allow create: if !isReadOnlyDemoUser() && (signedIn() &&
         residentOwnUnit(request.resource.data.tenantId, request.resource.data.unitId) &&
         request.resource.data.tenantId is string &&
         request.resource.data.unitId is string &&
         request.resource.data.signedBy == request.auth.uid &&
-        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId;
+        request.resource.data.unitId == membershipDoc(request.resource.data.tenantId).data.unitId
+      );
       allow update, delete: if false;
     }
 
@@ -2293,7 +2424,8 @@ service cloud.firestore {
       // bandeja. Antes decia `write: if false` a secas, y markTrialAsLost
       // llevaba desde entonces intentando marcar el lead como perdido desde el
       // cliente — con el rechazo tragado por un catch vacio.
-      allow update: if superadmin();
+      allow update: if !isReadOnlyDemoUser() && (superadmin()
+      );
       allow create, delete: if false;
     }
 

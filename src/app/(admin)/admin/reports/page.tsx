@@ -3,7 +3,8 @@
 import { ModulePreviewGate } from "@/components/shared/module-preview-gate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref as storageRef } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 import { db, storage } from "@/lib/firebase/client";
 import { toast } from "sonner";
 import { createDocumentRecord } from "@/features/admin/services";

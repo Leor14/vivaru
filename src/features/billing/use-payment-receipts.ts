@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, where } from "firebase/firestore";
+import { addDoc, updateDoc, writeBatch } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { applyPaymentCallable } from "@/lib/firebase/callables";

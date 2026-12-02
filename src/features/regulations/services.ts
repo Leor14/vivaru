@@ -1,17 +1,15 @@
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
   getDocs,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
-  updateDoc,
   where,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref } from "firebase/storage";
+import { addDoc, runTransaction, updateDoc, uploadBytes } from "@/lib/firebase/guarded-writes";
 
 import { db, storage } from "@/lib/firebase/client";
 import type { RegulationDoc, RegulationSignature } from "./types";

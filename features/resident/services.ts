@@ -4,7 +4,8 @@ import {
   updateEmail as updateFirebaseEmail,
   updatePassword as updateFirebasePassword,
 } from "firebase/auth";
-import { doc, updateDoc, collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { doc, collection, serverTimestamp } from "firebase/firestore";
+import { addDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 import { auth, db } from "@/lib/firebase/client";
 import type { UnitChangeRequest } from "./types";
 

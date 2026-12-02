@@ -1,7 +1,7 @@
 "use client";
 
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { collection, serverTimestamp } from "firebase/firestore";
+import { getDownloadURL, ref } from "firebase/storage";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -27,6 +27,7 @@ import { watchActiveBankAccounts } from "@/features/finanzas/use-bank-accounts";
 import { db, storage } from "@/lib/firebase/client";
 import type { BankAccount } from "@/types/domain";
 import { doc, onSnapshot } from "firebase/firestore";
+import { addDoc, uploadBytes } from "@/lib/firebase/guarded-writes";
 import { useTenantCurrency } from "@/features/tenant/use-tenant-currency";
 import { useTenantVocabulary } from "@/features/tenant/use-tenant-vocabulary";
 import { AYUDA, capitalizar } from "@/lib/config/vocabulario-pais";

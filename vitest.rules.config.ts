@@ -29,6 +29,7 @@ export default defineConfig({
       "tests/puerta-de-buzones.rules.test.ts",
       "tests/informe-mensual.rules.test.ts",
       "tests/rol-consejo.rules.test.ts",
+      "tests/demo-solo-lectura.rules.test.ts",
       "tests/medicion-de-consumos.rules.test.ts",
       "tests/presupuesto.rules.test.ts",
       "tests/tesoreria-traspasos.rules.test.ts",

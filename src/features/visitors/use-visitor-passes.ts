@@ -9,10 +9,10 @@ import {
   query,
   serverTimestamp,
   Timestamp,
-  updateDoc,
   where,
   type DocumentData,
 } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { createVisitorPassCallable, registerWalkInVisitCallable } from "@/lib/firebase/callables";
 import { db } from "@/lib/firebase/client";

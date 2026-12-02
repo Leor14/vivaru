@@ -37,6 +37,7 @@ exports.aiInvoke = void 0;
 exports.runGateway = runGateway;
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
+const demo_read_only_1 = require("../demo-read-only");
 const logger = __importStar(require("firebase-functions/logger"));
 const http_config_1 = require("../http-config");
 const feature_flags_1 = require("../feature-flags");
@@ -170,7 +171,7 @@ async function runGateway(request, deps = {}) {
         provider: deps.provider,
     });
 }
-exports.aiInvoke = (0, https_1.onCall)({
+exports.aiInvoke = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     // A propósito en `false`: el rechazo lo decide la bandera de modo monitor,
     // que se cambia desde Firestore. Con `true` aquí, pasar de monitor a

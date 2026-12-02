@@ -1,8 +1,10 @@
 "use client";
 
-import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { setDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
+import { isReadOnlyDemoSession } from "@/lib/demo/read-only";
 
 /**
  * Estado del recorrido guiado que NO se puede deducir de los datos.
@@ -21,6 +23,7 @@ import { db } from "@/lib/firebase/client";
  */
 export async function markStepSeen(tenantId: string, stepKey: string): Promise<void> {
   if (!db) return;
+  if (await isReadOnlyDemoSession()) return; // vitrina demo: no se guarda, sin alerta
   try {
     await setDoc(
       doc(db, "tenantOnboarding", tenantId),
@@ -56,6 +59,7 @@ export type OnboardingSummary = {
  */
 export async function saveOnboardingSummary(summary: OnboardingSummary): Promise<void> {
   if (!db) return;
+  if (await isReadOnlyDemoSession()) return; // vitrina demo: no se guarda, sin alerta
   try {
     await setDoc(
       doc(db, "tenantOnboarding", summary.tenantId),

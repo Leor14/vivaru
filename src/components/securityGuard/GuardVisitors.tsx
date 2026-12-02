@@ -35,7 +35,8 @@ import {
 } from "@/features/visitors/guard-qr-validation";
 import type { VisitorPass } from "@/types/domain";
 import { db, storage } from "@/lib/firebase/client";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref as storageRef } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 import { combineLocalDateTime, formatDateSafe, formatDateTimeSafe, toLocalDate } from "@/utils/date";
 import { getStatusLabel as mapStatusLabel } from "@/utils/statusMapper";
 import { dentroDeHorario, describirHorario, etiquetaDeCategoria } from "@/features/visitors/frecuente";

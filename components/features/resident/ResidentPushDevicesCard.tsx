@@ -8,12 +8,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   collection,
-  deleteDoc,
   doc,
   getDocs,
   query,
   where,
 } from "firebase/firestore";
+import { deleteDoc } from "@/lib/firebase/guarded-writes";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";

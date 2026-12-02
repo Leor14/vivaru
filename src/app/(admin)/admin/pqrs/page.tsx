@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Eye, MessageSquareReply, Paperclip, X } from "lucide-react";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref as storageRef } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 import { toast } from "sonner";
 import { toastFirebaseError } from "@/lib/utils/error-handler";
 

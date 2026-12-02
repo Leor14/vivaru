@@ -51,7 +51,8 @@ import { createDocumentRecord } from "@/features/admin/services";
 import { RowActionsMenu } from "@/components/shared/row-actions-menu";
 import { ensureSystemFolderCallable } from "@/lib/firebase/callables";
 import { storage } from "@/lib/firebase/client";
-import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage";
+import { getDownloadURL, ref as storageRef } from "firebase/storage";
+import { uploadBytes } from "@/lib/firebase/guarded-writes";
 import type { LedgerEntry } from "@/types/domain";
 import { toDateInputValue } from "@/utils/datetimeValidation";
 

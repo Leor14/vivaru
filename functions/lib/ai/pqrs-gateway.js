@@ -37,6 +37,7 @@ exports.asistirTicketPqrs = void 0;
 exports.runAsistirTicketPqrs = runAsistirTicketPqrs;
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
+const demo_read_only_1 = require("../demo-read-only");
 const logger = __importStar(require("firebase-functions/logger"));
 const http_config_1 = require("../http-config");
 const gateway_1 = require("./gateway");
@@ -142,7 +143,7 @@ async function runAsistirTicketPqrs(request) {
         recorte: recorteRef.valor ?? { mensaje: false, historialOmitido: 0 },
     };
 }
-exports.asistirTicketPqrs = (0, https_1.onCall)({
+exports.asistirTicketPqrs = (0, demo_read_only_1.onCall)({
     cors: http_config_1.callableCorsOrigins,
     // Mismo criterio que `aiInvoke` y que el feedback: lo decide la bandera de
     // modo monitor, para que pasar de observar a exigir no requiera desplegar.

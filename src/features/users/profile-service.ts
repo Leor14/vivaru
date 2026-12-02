@@ -1,5 +1,5 @@
-import { updateProfile } from "firebase/auth";
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { updateDoc, updateProfile } from "@/lib/firebase/guarded-writes";
+import { doc, serverTimestamp } from "firebase/firestore";
 import { normalizeFirebaseError } from "@/lib/utils/error-handler";
 
 import { auth, db } from "@/lib/firebase/client";

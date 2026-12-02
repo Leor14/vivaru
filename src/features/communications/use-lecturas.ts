@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, serverTimestamp } from "firebase/firestore";
+import { setDoc } from "@/lib/firebase/guarded-writes";
 
 import { db } from "@/lib/firebase/client";
 import { subscribeTenantCollection } from "@/lib/firebase/realtime-helpers";
@@ -12,6 +13,7 @@ import {
   type LecturaDeComunicado,
   type VistosDeComunicado,
 } from "./lectura-del-comunicado";
+import { isReadOnlyDemoSession } from "@/lib/demo/read-only";
 
 /**
  * **`L-13` — anotar y contar quién vio un comunicado.** La decisión de qué cuenta como «vio» y por
@@ -26,6 +28,7 @@ export async function registrarLectura(input: {
   nombre?: string;
 }) {
   if (!db) return;
+  if (await isReadOnlyDemoSession()) return; // vitrina demo: no se guarda, sin alerta
   await setDoc(
     doc(db, "communicationReads", claveDeLectura(input.communicationId, input.uid)),
     {

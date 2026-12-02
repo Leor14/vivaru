@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
+import { setDoc } from "@/lib/firebase/guarded-writes";
 import { toast } from "sonner";
 
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";

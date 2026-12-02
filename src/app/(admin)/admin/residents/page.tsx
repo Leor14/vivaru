@@ -11,7 +11,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { normalizeFirebaseError, toastFirebaseError } from "@/lib/utils/error-handler";
 import { resumirEnvioDeAccesos, type EnvioFallido } from "@/features/residents/envio-de-accesos";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 import { db } from "@/lib/firebase/client";
 
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";

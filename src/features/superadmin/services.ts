@@ -9,11 +9,10 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
-  updateDoc,
   where,
   type QueryConstraint,
 } from "firebase/firestore";
+import { setDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import {
   createTenantAdminCallable,

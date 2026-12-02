@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { doc, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, updateDoc } from "@/lib/firebase/guarded-writes";
 
 import { releaseReconciliationCallable } from "@/lib/firebase/callables";
 import { db } from "@/lib/firebase/client";

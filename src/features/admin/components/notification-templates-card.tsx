@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { deleteField, doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { deleteField, doc, onSnapshot } from "firebase/firestore";
+import { updateDoc } from "@/lib/firebase/guarded-writes";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";

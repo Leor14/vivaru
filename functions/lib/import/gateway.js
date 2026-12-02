@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registrarImportacion = void 0;
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
+const demo_read_only_1 = require("../demo-read-only");
 const logger = __importStar(require("firebase-functions/logger"));
 const http_config_1 = require("../http-config");
 const tenant_membership_1 = require("../tenant-membership");
@@ -53,7 +54,7 @@ const telemetria_1 = require("./telemetria");
  * comprobarlo después del despliegue; está escrito en `docs/pendientes.md` y ya
  * costó una tarde con `aiInvoke`.
  */
-exports.registrarImportacion = (0, https_1.onCall)({ cors: http_config_1.callableCorsOrigins, memory: "256MiB" }, async (request) => {
+exports.registrarImportacion = (0, demo_read_only_1.onCall)({ cors: http_config_1.callableCorsOrigins, memory: "256MiB" }, async (request) => {
     const uid = request.auth?.uid;
     if (!uid) {
         throw new https_1.HttpsError("unauthenticated", "Debes iniciar sesión.");
