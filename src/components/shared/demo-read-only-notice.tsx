@@ -49,7 +49,7 @@ export function DemoReadOnlyNotice() {
     <>
       {isDemo ? (
         <div
-          className="pointer-events-none fixed left-1/2 top-1.5 z-[2147483000] -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-amber-950 shadow-md"
+          className="pointer-events-none fixed left-1/2 top-1.5 z-[2147483000] -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--relleno-aviso)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-fill)] shadow-md"
           aria-live="polite"
         >
           Modo demo · solo lectura
@@ -57,7 +57,7 @@ export function DemoReadOnlyNotice() {
       ) : null}
       {open ? (
         <div
-          className="fixed inset-0 z-[2147483001] flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-[2147483001] flex items-center justify-center bg-[var(--overlay)] p-4"
           onClick={() => setOpen(false)}
         >
           <div
@@ -65,21 +65,21 @@ export function DemoReadOnlyNotice() {
             aria-modal="true"
             aria-labelledby="vivaru-demo-ro-title"
             aria-describedby="vivaru-demo-ro-body"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 text-slate-900 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl bg-[var(--surface-strong)] p-6 text-foreground shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">Modo demo</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--tono-pending-texto)]">Modo demo</p>
             <h2 id="vivaru-demo-ro-title" className="mt-1 text-lg font-bold">
               No se puede guardar
             </h2>
-            <p id="vivaru-demo-ro-body" className="mt-2 text-sm leading-relaxed text-slate-600">
+            <p id="vivaru-demo-ro-body" className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {DEMO_READ_ONLY_MESSAGE}
             </p>
             <button
               ref={buttonRef}
               type="button"
               onClick={() => setOpen(false)}
-              className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+              className="mt-5 w-full rounded-xl bg-[var(--relleno-marca)] px-4 py-2.5 text-sm font-semibold text-[var(--on-fill)] hover:bg-[var(--relleno-marca-hover)]"
             >
               Entendido
             </button>
